@@ -13,7 +13,7 @@
   --text:#FFFFFF; --muted:#8E8E93; --line:#38383A;
   --card-top:#202024; --card-line:rgba(255,255,255,.055); --shadow:0 10px 28px rgba(0,0,0,.28);
   --topbg:rgba(0,0,0,.72); --glass-top:rgba(48,48,52,.52); --glass-bot:rgba(30,30,34,.36); --glass-line:rgba(255,255,255,.14);
-  --pagebg:#111; --appborder:#1a1a1a;
+  --pagebg:#111; --appborder:#1a1a1a; --danger:#FF453A;
   --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --purple:#BF5AF2; --teal:#64D2FF;
   --r-lg:20px; --r-md:14px;
 }
@@ -26,7 +26,7 @@ html[data-theme="light"]{
   --text:#0B0B0F; --muted:#6D6D76; --line:#E3E3E8;
   --card-top:#FFFFFF; --card-line:rgba(0,0,0,.05); --shadow:0 10px 26px rgba(60,60,67,.14);
   --topbg:rgba(242,242,247,.75); --glass-top:rgba(255,255,255,.6); --glass-bot:rgba(255,255,255,.4); --glass-line:rgba(0,0,0,.07);
-  --pagebg:#C9C9CF; --appborder:#c8c8ce;
+  --pagebg:#C9C9CF; --appborder:#c8c8ce; --danger:#D70015;
 }
 @media(min-width:520px){ .app{border-left:1px solid var(--appborder); border-right:1px solid var(--appborder)} }
 .topbar{position:sticky; top:0; z-index:20; padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px; background:var(--topbg); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border-bottom:.5px solid var(--line)}
@@ -40,6 +40,27 @@ html[data-theme="light"]{
 @keyframes slideInL{from{opacity:0; transform:translateX(-36px)} to{opacity:1; transform:none}}
 .anim-r{animation:slideInR .24s ease}
 .anim-l{animation:slideInL .24s ease}
+.sec-label{font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:20px 4px 8px}
+.ios-group{background:var(--surface); border:1px solid var(--card-line); border-radius:16px; overflow:hidden; box-shadow:var(--shadow)}
+.ios-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; font-size:15px; font-weight:600; border-bottom:.5px solid var(--line)}
+.ios-row:last-child{border-bottom:none}
+.ios-row.tappable{cursor:pointer}
+.ios-row:active{background:var(--surface2)}
+.ios-row .chev{color:var(--muted); font-size:18px; font-weight:400}
+.ios-row.danger>div:first-child{color:var(--danger)}
+.stepper{display:flex; align-items:center; gap:14px}
+.stepper button{width:30px; height:30px; border-radius:50%; border:none; background:var(--surface3); color:var(--text); font-size:17px; font-weight:700; cursor:pointer; padding:0; line-height:1}
+.stepper b{min-width:22px; text-align:center; font-size:16px}
+.seg.mini{display:flex; background:var(--surface2); border-radius:9px; padding:2px; margin-left:auto}
+.seg.mini button{border:none; background:transparent; color:var(--muted); padding:6px 14px; border-radius:7px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit}
+.seg.mini button.on{background:var(--surface3); color:var(--text)}
+.theme-switch{position:absolute; right:14px; top:calc(env(safe-area-inset-top,0px) + 16px); width:51px; height:31px; cursor:pointer}
+.theme-switch input{display:none}
+.theme-switch .tk{position:absolute; inset:0; background:var(--surface3); border-radius:16px; transition:background .25s ease}
+.theme-switch .tk::after{content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; transition:transform .25s ease; box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.theme-switch input:checked+.tk{background:#30D158}
+.theme-switch input:checked+.tk::after{transform:translateX(20px)}
+.ver-line{text-align:center; color:var(--muted); font-size:12px; margin:28px 0 12px}
 .card{background:linear-gradient(180deg,var(--card-top),var(--surface)); border:1px solid var(--card-line); border-radius:22px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow)}
 .card h2{margin:0 0 12px; font-size:17px; font-weight:700}
 .row{display:flex; align-items:center; gap:12px}
@@ -150,8 +171,8 @@ html[data-theme="light"]{
     <button class="btn btn-primary btn-block" style="border-radius:16px; padding:16px" onclick="startQuickWorkout()">▶ Начать тренировку</button>
     <div class="section-title">Неделя</div>
     <div class="card" id="home-week"></div>
-    <div class="section-title">Последние тренировки</div>
-    <div class="card" id="home-recent"></div>
+    <div class="section-title" id="home-next-title">Следующая тренировка</div>
+    <div class="card" id="home-next"></div>
   </div>
 
   <div class="screen" id="view-calendar">
@@ -190,37 +211,35 @@ html[data-theme="light"]{
     <div class="topbar"><h1>Аналитика</h1><div class="sub">Динамика и прогресс</div></div>
          
     </div>
+    <div id="an-charts">
     <div class="card"><h2>Объём по неделям</h2><div id="chart-volume"></div><div class="small muted" style="margin-top:8px">Объём = вес × повторения</div></div>
     <div class="card"><h2>Группы мышц</h2><div class="row" style="align-items:flex-start"><div id="chart-muscle" style="flex:none"></div><div class="grow" id="chart-muscle-legend"></div></div></div>
     <div class="card"><h2>Прогресс веса</h2><select class="input" id="an-ex-select" onchange="renderAnalytics()"></select><div id="chart-progress" style="margin-top:12px"></div></div>
+    <div class="card" id="an-top"></div>
+    </div>
+    <div class="card empty" id="an-empty" style="display:none">Здесь появится статистика, когда выполните первую тренировку</div>
     <div class="card"><h2>Калькулятор 1ПМ</h2>
       <div class="row"><input type="number" class="input" id="pm-w" placeholder="Вес" inputmode="decimal" oninput="calcRM()"><span class="muted">×</span><input type="number" class="input" id="pm-r" placeholder="Повт." inputmode="numeric" oninput="calcRM()"><div style="flex:none; text-align:center; min-width:70px"><div class="big" id="pm-out">—</div><div class="small muted">кг, 1ПМ</div></div></div>
       <div class="small muted" style="margin-top:8px">Формула Эпли: вес × (1 + повторы ÷ 30)</div></div>
-    <div class="card" id="an-top"></div>
   </div>
 
   <div class="screen" id="view-settings">
-    <div class="topbar"><h1>Настройки</h1><div class="sub">Данные хранятся только в вашем браузере</div></div>
-    <div class="card"><h2>Цели</h2>
-      <div class="field"><label>Тренировок в неделю</label><select class="input" id="set-goal" onchange="saveSettings()"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
-      <div class="field"><label>Единицы веса</label><select class="input" id="set-unit" onchange="saveSettings()"><option value="кг" selected>кг</option><option value="фунт">фунт</option></select></div>
-      <div class="field"><label>Оформление</label><select class="input" id="set-theme" onchange="saveSettings()"><option value="dark" selected>Тёмная</option><option value="light">Светлая</option><option value="auto">Как в системе</option></select></div>
+    <div class="topbar"><h1>Настройки</h1><div class="sub">Оформление и данные</div><label class="theme-switch" title="Светлая тема"><input type="checkbox" id="theme-toggle" onchange="toggleTheme(this.checked)"><span class="tk"></span></label></div>
+    <div class="sec-label">Тренировки</div>
+    <div class="ios-group">
+      <div class="ios-row"><div>Цель тренировок в неделю</div><div class="stepper"><button onclick="goalStep(-1)" aria-label="Меньше">−</button><b id="set-goal-val">3</b><button onclick="goalStep(1)" aria-label="Больше">+</button></div></div>
+      <div class="ios-row"><div>Единицы веса</div><div class="seg mini"><button id="unit-kg" onclick="setUnit('кг')">кг</button><button id="unit-lb" onclick="setUnit('фунт')">фунт</button></div></div>
     </div>
-    <div class="card"><h2>Установка на главный экран</h2>
-<div class="small" style="line-height:1.7">
-<b>Android · Chrome:</b> меню ⋮ → «Добавить на главный экран» — появится ярлык «Тренировки» с этой же иконкой.<br>
-<b>Android · Яндекс Браузер:</b> меню (три точки) → «Добавить ярлык».<br>
-<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>
-<span class="muted">Надпись «не защищено» возле адреса — это просто метка локального файла (file://), а не тревога: приложение работает офлайн, данные не покидают устройство.</span>
-</div></div>
-<div class="card"><h2>Данные</h2>
-      <button class="btn btn-block" style="margin-bottom:10px" onclick="exportData()">⬇︎ Экспорт (JSON-файл)</button>
-      <button class="btn btn-block" style="margin-bottom:10px" onclick="document.getElementById('import-file').click()">⬆︎ Импорт</button>
+    <div class="sec-label">Данные</div>
+    <div class="ios-group">
+      <div class="ios-row tappable" onclick="exportData()"><div>Экспорт резервной копии</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="document.getElementById('import-file').click()"><div>Импорт из файла</div><span class="chev">›</span></div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
-      <button class="btn btn-block" style="margin-bottom:10px" onclick="seedDemo(true)"> ⟲ Загрузить демо-данные</button>
-      <button class="btn btn-danger btn-block" onclick="wipeAll()">Стереть всё</button>
+      <div class="ios-row tappable" onclick="seedDemo(true)"><div>Загрузить демо-данные</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="openInstallHint()"><div>Добавить на главный экран</div><span class="chev">›</span></div>
+      <div class="ios-row tappable danger" onclick="wipeAll()"><div>Стереть все данные</div><span class="chev">›</span></div>
     </div>
-    <div class="card small muted"><b style="color:var(--text)">Workout Tracker v1.5</b><br>Работает офлайн, всё в одном HTML-файле. Данные — в localStorage браузера; для надёжности делайте экспорт. На телефоне добавьте страницу на главный экран — будет как приложение.</div>
+    <div class="ver-line">Тренировки v1.6</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -317,6 +336,7 @@ function showView(v,dir){
   if(dir==='enter-right')el.classList.add('anim-r'); else if(dir==='enter-left')el.classList.add('anim-l');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
   window.scrollTo(0,0);
+  try{localStorage.setItem('workoutTracker.view',v);}catch(e){}
   if(v==='home')renderHome();
   if(v==='calendar')renderCalendar();
   if(v==='journal')renderJournal();
@@ -361,10 +381,11 @@ function renderHome(){
   const volPct=ws.lastVol>0?ws.vol/ws.lastVol:(ws.vol>0?1:0);
   document.getElementById('ring-activity').innerHTML=ringSVG(ws.cnt/goal,'#FF375F',44,10)+ringSVG(Math.min(1,volPct),'#30D158',31,10)+ringSVG(Math.min(1,ws.sets/24),'#64D2FF',18,10)+'<div class="lbl"><b>'+ws.cnt+'/'+goal+'</b><span>неделя</span></div>';
   document.getElementById('home-quick').innerHTML=
-    '<div class="row" style="gap:10px"><div class="ring-mini">'+ringSVG(Math.min(1,volPct),'#30D158',18,4)+'<span class="t" style="font-size:9px">'+(ws.lastVol>0?Math.round(volPct*100)+'%':'—')+'</span></div><div><div style="font-weight:700;font-size:14px">Объём</div><div class="small muted">'+fmtNum(ws.vol)+' кг · к прошлой неделе</div></div></div>'+
-    '<div class="row" style="gap:10px;margin-top:12px"><div class="ring-mini">'+ringSVG(Math.min(1,ws.sets/24),'#64D2FF',18,4)+'<span class="t">'+ws.sets+'</span></div><div><div style="font-weight:700;font-size:14px">Подходы</div><div class="small muted">за текущую неделю</div></div></div>';
-  const planned=DB.workouts.filter(w=>w.status==='planned'&&w.date>=iso(now)).length;
-  document.getElementById('home-stats').innerHTML='<div><div class="v">'+ws.cnt+'</div><div class="l">за неделю</div></div><div><div class="v">'+planned+'</div><div class="l">в плане</div></div><div><div class="v">'+allStats().total+'</div><div class="l">всего</div></div>';
+    '<div class="small muted" style="line-height:1.7">'+fmtNum(ws.vol)+' кг объёма · '+ws.sets+' подходов на этой неделе</div>';
+  const doneAll=DB.workouts.filter(w=>w.status==='done');
+  const totSets=doneAll.reduce((a,w)=>a+w.exercises.reduce((x,e)=>x+(e.sets||[]).length,0),0);
+  const avgVol=doneAll.length?Math.round(doneAll.reduce((a,w)=>a+volume(w),0)/doneAll.length):0;
+  document.getElementById('home-stats').innerHTML='<div><div class="v">'+doneAll.length+'</div><div class="l">тренировок</div></div><div><div class="v">'+fmtNum(totSets)+'</div><div class="l">подходов</div></div><div><div class="v">'+(doneAll.length?fmtNum(avgVol):'—')+'</div><div class="l">кг ср. объём</div></div>';
   let weekHtml='<div class="row" style="gap:6px;align-items:flex-start">';
   const base=monday(now);
   for(let i=0;i<7;i++){const d=new Date(base);d.setDate(d.getDate()+i);const dd=iso(d);
@@ -372,8 +393,14 @@ function renderHome(){
     weekHtml+='<div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;'+(dd===iso(now)?'background:var(--blue);color:#fff;':(wd?'background:'+(wd.status==='done'?'var(--green)':'var(--orange)')+';color:#fff;':''))+'">'+d.getDate()+'</div></div>';}
   weekHtml+='</div>';
   document.getElementById('home-week').innerHTML=weekHtml;
-  const rec=DB.workouts.filter(w=>w.status==='done').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
-  document.getElementById('home-recent').innerHTML=rec.length?rec.map(w=>'<div class="list-item" onclick="openWorkoutView(\''+w.id+'\')" style="cursor:pointer"><div class="grow"><div class="t">'+h(w.name)+'</div><div class="s">'+fmtDateFull(w.date)+' · '+h(w.exercises.length)+' упр. · '+fmtNum(volume(w))+' кг</div></div><span class="badge done">✓</span></div>').join(''):'<div class="empty">Пока нет выполненных тренировок</div>';
+  const nxt=DB.workouts.filter(w=>w.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const ntEl=document.getElementById('home-next'),ntT=document.getElementById('home-next-title');
+  if(nxt){
+    ntEl.style.display='';ntT.style.display='';
+    ntEl.innerHTML='<div class="row"><div class="grow"><div style="font-weight:700">'+h(nxt.name)+'</div><div class="small muted">'+fmtDateFull(nxt.date)+' · '+nxt.exercises.length+' упр.</div></div><button class="btn btn-green btn-mini" style="padding:11px 16px" onclick="openRunner(\''+nxt.id+'\')">▶ Начать</button></div>';
+  }else{
+    ntEl.style.display='none';ntT.style.display='none';
+  }
 }
 function startQuickWorkout(){
   const planned=DB.workouts.filter(w=>w.status==='planned').sort((a,b)=>a.date.localeCompare(b.date));
@@ -646,7 +673,11 @@ function computeStats(){
 function renderAnalytics(){
   if(_anVer!==DB._ver){_anCache=computeStats();_anVer=DB._ver;}
   const done=_anCache.done;
+  const empty=done.length===0;
+  document.getElementById('an-charts').style.display=empty?'none':'';
+  document.getElementById('an-empty').style.display=empty?'':'none';
   const bars=_anCache.bars,maxV=_anCache.maxV;
+  if(empty)return;
   const W=340,H=120,bw=W/bars.length;
   let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Объём по неделям">';
   bars.forEach((b,i)=>{
@@ -705,19 +736,33 @@ function calcRM(){
 }
 
 /* ==================== НАСТРОЙКИ ==================== */
-function saveSettings(){
-  DB.settings.goal=+document.getElementById('set-goal').value;
-  DB.settings.unit=document.getElementById('set-unit').value;
-  DB.settings.theme=document.getElementById('set-theme').value;
-  applyTheme();save();renderAll();toast('Сохранено');
-}
 function applyTheme(){
-  const t=DB.settings.theme||'dark';
-  let mode=t;
-  if(t==='auto'&&window.matchMedia)mode=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  const mode=DB.settings.theme==='light'?'light':'dark';
   document.documentElement.dataset.theme=mode;
+  const tt=document.getElementById('theme-toggle');if(tt)tt.checked=mode==='light';
 }
-if(window.matchMedia){try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((DB.settings.theme||'dark')==='auto')applyTheme();});}catch(e){}}
+function toggleTheme(light){
+  DB.settings.theme=light?'light':'dark';
+  applyTheme();save();
+}
+function goalStep(d){
+  let g=(DB.settings.goal||3)+d;if(g<1)g=1;if(g>7)g=7;
+  DB.settings.goal=g;
+  document.getElementById('set-goal-val').textContent=g;
+  save();renderHome();
+}
+function setUnit(u){
+  if(DB.settings.unit===u)return;
+  DB.settings.unit=u;save();syncSettingsUI();toast('Сохранено');
+}
+function openInstallHint(){
+  openSheet(sheetHead('Добавить на главный экран','Понятно','closeSheets()')+
+    '<div class="small" style="line-height:1.8">'+
+    '<b>Android · Chrome:</b> меню ⋮ → «Добавить на главный экран».<br>'+
+    '<b>Android · Яндекс Браузер:</b> меню (три точки) → «Добавить ярлык».<br>'+
+    '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
+    '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
+}
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='workout-tracker-backup.json';
@@ -742,13 +787,16 @@ function doWipe(){DB={_schema:2,_ver:0,exercises:[],workouts:[],settings:{goal:3
 /* ==================== INIT ==================== */
 function renderAll(){renderHome();renderCalendar();renderJournal();renderExercises();renderAnalytics();}
 load();
-(function syncSettingsUI(){
-  document.getElementById('set-goal').value=String(DB.settings.goal||3);
-  document.getElementById('set-unit').value=DB.settings.unit||'кг';
-  document.getElementById('set-theme').value=DB.settings.theme||'dark';
-})();
+function syncSettingsUI(){
+  document.getElementById('set-goal-val').textContent=DB.settings.goal||3;
+  document.getElementById('unit-kg').classList.toggle('on',(DB.settings.unit||'кг')==='кг');
+  document.getElementById('unit-lb').classList.toggle('on',(DB.settings.unit||'кг')==='фунт');
+}
+syncSettingsUI();
 applyTheme();
 renderAll();
+var _sv=null;try{_sv=localStorage.getItem('workoutTracker.view');}catch(e){}
+showView(_sv&&document.getElementById('view-'+_sv)?_sv:'home');
 /* PWA: офлайн-кэш только на https (GitHub Pages) */
 /* PWA: автообновление — новый service worker перезагружает страницу сам */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
