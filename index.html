@@ -23,9 +23,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .topbar h1{margin:0; font-size:32px; font-weight:800; letter-spacing:-.5px}
 .topbar .sub{color:var(--muted); font-size:14px; margin-top:2px}
 .topbar .gear{position:absolute; right:14px; top:calc(env(safe-area-inset-top,0px) + 14px); width:38px; height:38px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; border:none; cursor:pointer}
-.screen{padding:16px 16px calc(124px + env(safe-area-inset-bottom,0px)); display:none}
+.screen{padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px)); display:none}
 .screen.active{display:block; animation:viewIn .22s ease}
 @keyframes viewIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+@keyframes slideInR{from{opacity:0; transform:translateX(36px)} to{opacity:1; transform:none}}
+@keyframes slideInL{from{opacity:0; transform:translateX(-36px)} to{opacity:1; transform:none}}
+.anim-r{animation:slideInR .24s ease}
+.anim-l{animation:slideInL .24s ease}
 .card{background:var(--surface); border-radius:var(--r-lg); padding:16px; margin-bottom:16px}
 .card h2{margin:0 0 12px; font-size:17px; font-weight:700}
 .row{display:flex; align-items:center; gap:12px}
@@ -63,11 +67,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .seg{display:flex; background:var(--surface2); border-radius:12px; padding:2px; margin-bottom:16px}
 .seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit}
 .seg button.on{background:var(--surface3); color:var(--text)}
-.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); z-index:30; display:flex; gap:2px; background:rgba(28,28,30,.68); backdrop-filter:blur(24px) saturate(180%); -webkit-backdrop-filter:blur(24px) saturate(180%); border:.5px solid rgba(255,255,255,.09); border-radius:30px; padding:7px 9px; box-shadow:0 10px 30px rgba(0,0,0,.55)}
-.tab{width:60px; background:none; border:none; color:var(--muted); font-size:10px; font-weight:600; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; padding:2px 0; font-family:inherit}
-.tab .ico{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:background .25s ease, transform .2s ease}
-.tab.on .ico{background:rgba(255,255,255,.18); transform:scale(1.04)}
-@media(max-width:360px){.tab{width:53px}}
+.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; background:linear-gradient(180deg,rgba(48,48,52,.52),rgba(30,30,34,.36)); backdrop-filter:blur(22px) saturate(170%); -webkit-backdrop-filter:blur(22px) saturate(170%); border:.5px solid rgba(255,255,255,.14); border-radius:32px; padding:8px 10px; box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; justify-content:center; align-items:center; padding:2px 0; font-family:inherit}
+.tab .ico{width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:background .25s ease, transform .2s ease}
+.tab.on .ico{background:rgba(255,255,255,.22); transform:scale(1.05)}
+
 .tab svg{width:24px; height:24px; fill:currentColor}
 .tab.on{color:#fff}
 .rings{display:flex; align-items:center; gap:16px}
@@ -209,10 +213,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
       <button class="btn btn-block" style="margin-bottom:10px" onclick="seedDemo(true)"> ⟲ Загрузить демо-данные</button>
       <button class="btn btn-danger btn-block" onclick="wipeAll()">Стереть всё</button>
     </div>
-    <div class="card small muted"><b style="color:var(--text)">Workout Tracker v1.3</b><br>Работает офлайн, всё в одном HTML-файле. Данные — в localStorage браузера; для надёжности делайте экспорт. На телефоне добавьте страницу на главный экран — будет как приложение.</div>
+    <div class="card small muted"><b style="color:var(--text)">Workout Tracker v1.4</b><br>Работает офлайн, всё в одном HTML-файле. Данные — в localStorage браузера; для надёжности делайте экспорт. На телефоне добавьте страницу на главный экран — будет как приложение.</div>
   </div>
 
-  <nav class="tabs"><button class="tab on" data-v="home" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span>Обзор</button><button class="tab" data-v="calendar" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span>Календарь</button><button class="tab" data-v="journal" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span>Журнал</button><button class="tab" data-v="exercises" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span>Упражнения</button><button class="tab" data-v="analytics" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span>Аналитика</button></nav>
+  <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
 
   <div class="backdrop" id="backdrop" onclick="closeSheets()"></div>
   <div class="sheet" id="sheet"></div>
@@ -296,9 +300,11 @@ function seedDemo(announce){
 }
 
 /* ==================== НАВИГАЦИЯ / МОДАЛКИ ==================== */
-function showView(v){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById('view-'+v).classList.add('active');
+function showView(v,dir){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.classList.remove('anim-r','anim-l');});
+  const el=document.getElementById('view-'+v);
+  el.classList.add('active');
+  if(dir==='enter-right')el.classList.add('anim-r'); else if(dir==='enter-left')el.classList.add('anim-l');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
   window.scrollTo(0,0);
   if(v==='home')renderHome();
@@ -704,6 +710,23 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload();});
   navigator.serviceWorker.register('service-worker.js').catch(()=>{});
 }
+/* Свайп между разделами */
+let swX=0,swY=0,swT=0;
+const SW_ORDER=['home','calendar','journal','exercises','analytics'];
+document.addEventListener('touchstart',e=>{
+  if(document.getElementById('sheet').classList.contains('show'))return;
+  if(e.target.closest&&e.target.closest('.chips,input,select,textarea'))return;
+  swX=e.touches[0].clientX;swY=e.touches[0].clientY;swT=Date.now();
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!swT)return;
+  const dx=e.changedTouches[0].clientX-swX,dy=e.changedTouches[0].clientY-swY,dt=Date.now()-swT;swT=0;
+  if(Math.abs(dx)<60||Math.abs(dy)>50||dt>700)return;
+  const cur=(document.querySelector('.screen.active')||{id:''}).id.replace('view-','');
+  let i=SW_ORDER.indexOf(cur);if(i<0)i=0;
+  const next=dx<0?SW_ORDER[Math.min(i+1,SW_ORDER.length-1)]:SW_ORDER[Math.max(i-1,0)];
+  if(next!==cur)showView(next,dx<0?'enter-right':'enter-left');
+},{passive:true});
 </script>
 </body>
 </html>
