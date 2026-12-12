@@ -239,7 +239,12 @@ html[data-theme="light"]{
       <div class="ios-row tappable" onclick="openInstallHint()"><div>Добавить на главный экран</div><span class="chev">›</span></div>
       <div class="ios-row tappable danger" onclick="wipeAll()"><div>Стереть все данные</div><span class="chev">›</span></div>
     </div>
-    <div class="ver-line">Тренировки v1.7</div>
+    <div class="sec-label">Приложение</div>
+    <div class="ios-group">
+      <div class="ios-row tappable" id="row-install" style="display:none" onclick="doInstall()"><div>Установить приложение</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="checkUpdates()"><div>Проверить обновления</div><span class="chev" id="upd-state">›</span></div>
+    </div>
+    <div class="ver-line">Тренировки v1.8</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -762,6 +767,42 @@ function openInstallHint(){
     '<b>Android · Яндекс Браузер:</b> меню (три точки) → «Добавить ярлык».<br>'+
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
+}
+const APP_VERSION='1.8';
+let defPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();defPrompt=e;
+  const r=document.getElementById('row-install');if(r)r.style.display='';
+});
+window.addEventListener('appinstalled',()=>{
+  defPrompt=null;const r=document.getElementById('row-install');if(r)r.style.display='none';
+});
+function doInstall(){
+  if(!defPrompt){openInstallHint();return;}
+  defPrompt.prompt();
+  defPrompt.userChoice.then(()=>{defPrompt=null;const r=document.getElementById('row-install');if(r)r.style.display='none';});
+}
+const vcmp=(a,b)=>{const A=a.split('.'),B=b.split('.');
+  for(let i=0;i<Math.max(A.length,B.length);i++){const x=+A[i]||0,y=+B[i]||0;if(x!==y)return x-y;}return 0;};
+function checkUpdates(){
+  const s=document.getElementById('upd-state');if(s)s.textContent='…';
+  let swDone=('serviceWorker' in navigator)?false:true, webDone=false;
+  const maybe=()=>{if(swDone&&webDone){if(s)s.textContent='›';toast('Обновлений нет');}};
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration().then(reg=>{
+      if(reg)reg.update().then(()=>{swDone=true;maybe();},()=>{swDone=true;maybe();});
+      else{swDone=true;maybe();}
+    }).catch(()=>{swDone=true;maybe();});
+  }
+  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/APP_VERSION='([\d.]+)'/)||t.match(/Тренировки v([\d.]+)/);
+    if(m&&vcmp(m[1],APP_VERSION)>0){
+      toast('Доступно обновление v'+m[1]);
+      setTimeout(function(){location.reload();},1800);
+      return;
+    }
+    webDone=true;maybe();
+  }).catch(()=>{webDone=true;maybe();});
 }
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
