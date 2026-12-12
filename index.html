@@ -11,15 +11,25 @@
 :root{
   --bg:#000; --surface:#1C1C1E; --surface2:#2C2C2E; --surface3:#3A3A3C;
   --text:#FFFFFF; --muted:#8E8E93; --line:#38383A;
+  --card-top:#202024; --card-line:rgba(255,255,255,.055); --shadow:0 10px 28px rgba(0,0,0,.28);
+  --topbg:rgba(0,0,0,.72); --glass-top:rgba(48,48,52,.52); --glass-bot:rgba(30,30,34,.36); --glass-line:rgba(255,255,255,.14);
+  --pagebg:#111; --appborder:#1a1a1a;
   --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --purple:#BF5AF2; --teal:#64D2FF;
   --r-lg:20px; --r-md:14px;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-html,body{margin:0; padding:0; background:#111}
+html,body{margin:0; padding:0; background:var(--pagebg); -webkit-text-size-adjust:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; color:var(--text); -webkit-font-smoothing:antialiased}
 .app{max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg); position:relative; box-shadow:0 0 40px rgba(0,0,0,.6)}
-@media(min-width:520px){ .app{border-left:1px solid #1a1a1a; border-right:1px solid #1a1a1a} }
-.topbar{position:sticky; top:0; z-index:20; padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px; background:rgba(0,0,0,.72); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border-bottom:.5px solid var(--line)}
+html[data-theme="light"]{
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface2:#ECECF1; --surface3:#DDDEE3;
+  --text:#0B0B0F; --muted:#6D6D76; --line:#E3E3E8;
+  --card-top:#FFFFFF; --card-line:rgba(0,0,0,.05); --shadow:0 10px 26px rgba(60,60,67,.14);
+  --topbg:rgba(242,242,247,.75); --glass-top:rgba(255,255,255,.6); --glass-bot:rgba(255,255,255,.4); --glass-line:rgba(0,0,0,.07);
+  --pagebg:#C9C9CF; --appborder:#c8c8ce;
+}
+@media(min-width:520px){ .app{border-left:1px solid var(--appborder); border-right:1px solid var(--appborder)} }
+.topbar{position:sticky; top:0; z-index:20; padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px; background:var(--topbg); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border-bottom:.5px solid var(--line)}
 .topbar h1{margin:0; font-size:32px; font-weight:800; letter-spacing:-.5px}
 .topbar .sub{color:var(--muted); font-size:14px; margin-top:2px}
 .topbar .gear{position:absolute; right:14px; top:calc(env(safe-area-inset-top,0px) + 14px); width:38px; height:38px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; border:none; cursor:pointer}
@@ -30,7 +40,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 @keyframes slideInL{from{opacity:0; transform:translateX(-36px)} to{opacity:1; transform:none}}
 .anim-r{animation:slideInR .24s ease}
 .anim-l{animation:slideInL .24s ease}
-.card{background:var(--surface); border-radius:var(--r-lg); padding:16px; margin-bottom:16px}
+.card{background:linear-gradient(180deg,var(--card-top),var(--surface)); border:1px solid var(--card-line); border-radius:22px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow)}
 .card h2{margin:0 0 12px; font-size:17px; font-weight:700}
 .row{display:flex; align-items:center; gap:12px}
 .grow{flex:1}
@@ -38,7 +48,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .section-title{font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:20px 2px 8px}
 .btn{border:none; border-radius:14px; padding:14px 16px; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; color:var(--text); background:var(--surface2); transition:transform .12s ease, opacity .12s ease}
 .btn:active{opacity:.85; transform:scale(.97)}
-.btn-primary{background:var(--blue); color:#fff}
+.btn-primary{background:linear-gradient(135deg,#0A84FF,#5E5CE6); color:#fff}
 .btn-green{background:var(--green); color:#fff}
 .btn-danger{background:rgba(255,69,58,.16); color:var(--red)}
 .btn-block{width:100%}
@@ -46,12 +56,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .iconbtn{width:34px; height:34px; border-radius:50%; border:none; background:var(--surface2); color:var(--text); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex:none}
 .chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none; padding:8px 14px; border-radius:20px; background:var(--surface2); color:var(--text); font-size:14px; font-weight:600; border:1px solid transparent; cursor:pointer}
+.chip{flex:none; padding:8px 14px; border-radius:20px; background:var(--surface2); color:var(--text); font-size:14px; font-weight:600; border:1px solid transparent; cursor:pointer; transition:background .2s ease,color .2s ease}
 .chip.on{background:var(--blue); color:#fff}
 .badge{font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; background:var(--surface3); color:var(--muted); flex:none}
 .badge.done{background:rgba(48,209,88,.18); color:var(--green)}
 .badge.plan{background:rgba(10,132,255,.2); color:var(--teal)}
-.pro{background:linear-gradient(135deg,#FFD60A,#FF9F0A); color:#3a2a00; font-weight:800}
 .list-item{display:flex; align-items:center; gap:12px; padding:13px 2px; border-bottom:.5px solid var(--line)}
 .list-item:last-child{border-bottom:none}
 .list-item .t{font-weight:600}
@@ -65,9 +74,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .inp-num{width:72px; text-align:center; background:var(--surface3); border:1px solid transparent; border-radius:9px; padding:8px 4px; font-size:15px; color:var(--text); font-family:inherit; outline:none}
 .inp-num:focus{border-color:var(--blue)}
 .seg{display:flex; background:var(--surface2); border-radius:12px; padding:2px; margin-bottom:16px}
-.seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit}
+.seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit; transition:background .2s ease,color .2s ease}
 .seg button.on{background:var(--surface3); color:var(--text)}
-.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; background:linear-gradient(180deg,rgba(48,48,52,.52),rgba(30,30,34,.36)); backdrop-filter:blur(22px) saturate(170%); -webkit-backdrop-filter:blur(22px) saturate(170%); border:.5px solid rgba(255,255,255,.14); border-radius:32px; padding:8px 10px; box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; background:linear-gradient(180deg,var(--glass-top),var(--glass-bot)); backdrop-filter:blur(22px) saturate(170%); -webkit-backdrop-filter:blur(22px) saturate(170%); border:.5px solid var(--glass-line); border-radius:32px; padding:8px 10px; box-shadow:var(--shadow)}
 .tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; justify-content:center; align-items:center; padding:2px 0; font-family:inherit}
 .tab .ico{width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:background .25s ease, transform .2s ease}
 .tab.on .ico{background:rgba(255,255,255,.22); transform:scale(1.05)}
@@ -84,7 +93,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .ring-mini svg{position:absolute; inset:0}
 .ring-mini .t{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700}
 .stat3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:16px}
-.stat3>div{background:var(--surface2); border-radius:14px; padding:12px 10px}
+.stat3>div{background:var(--surface2); border:1px solid var(--card-line); border-radius:14px; padding:12px 10px}
 .stat3 .v{font-size:20px; font-weight:800}
 .stat3 .l{font-size:11px; color:var(--muted); margin-top:2px}
 .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
@@ -106,7 +115,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .timerbar b{font-size:20px; font-variant-numeric:tabular-nums}
 .backdrop{position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:40; display:none; opacity:0; transition:opacity .22s}
 .backdrop.show{display:block; opacity:1}
-.sheet{overscroll-behavior:contain; position:fixed; left:50%; transform:translate(-50%,105%); bottom:0; width:100%; max-width:480px; max-height:88vh; overflow-y:auto; background:#1C1C1E; border-radius:22px 22px 0 0; z-index:50; padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px)); transition:transform .28s cubic-bezier(.32,.72,.36,1); scrollbar-width:none}
+.sheet{overscroll-behavior:contain; will-change:transform; position:fixed; left:50%; transform:translate(-50%,105%); bottom:0; width:100%; max-width:480px; max-height:88vh; overflow-y:auto; background:var(--surface); border-radius:22px 22px 0 0; z-index:50; padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px)); transition:transform .28s cubic-bezier(.32,.72,.36,1); scrollbar-width:none}
 .sheet::-webkit-scrollbar{display:none}
 .sheet.show{transform:translate(-50%,0)}
 .sheet .grab{width:36px; height:5px; border-radius:3px; background:var(--surface3); margin:6px auto 12px}
@@ -114,7 +123,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
 .sheet-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
 .sheet-head .cancel{background:none; border:none; color:var(--blue); font-size:16px; cursor:pointer; font-family:inherit; padding:6px}
 .sheet-head .save{background:none; border:none; color:var(--blue); font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; padding:6px}
-.toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%) translateY(20px); background:#2C2C2E; border:1px solid var(--line); color:#fff; padding:11px 18px; border-radius:14px; font-size:14px; font-weight:600; z-index:60; opacity:0; transition:all .25s; pointer-events:none; white-space:nowrap}
+.toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%) translateY(20px); background:var(--surface2); border:1px solid var(--line); color:var(--text); padding:11px 18px; border-radius:14px; font-size:14px; font-weight:600; z-index:60; opacity:0; transition:all .25s; pointer-events:none; white-space:nowrap}
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 .chart{width:100%}
 .legend{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
@@ -178,16 +187,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
   </div>
 
   <div class="screen" id="view-analytics">
-    <div class="topbar"><h1>Аналитика</h1><div class="sub">Ваши премиум-отчёты</div></div>
-    <div class="card row" style="background:linear-gradient(135deg,#2a2200,#3a2a00)">
-      <span style="font-size:22px">👑</span>
-      <div class="grow"><div style="font-weight:700">Премиум активирован</div><div class="small muted">Все PRO-функции разблокированы бесплатно, навсегда</div></div>
-      <span class="badge pro">PRO</span>
+    <div class="topbar"><h1>Аналитика</h1><div class="sub">Динамика и прогресс</div></div>
+         
     </div>
     <div class="card"><h2>Объём по неделям</h2><div id="chart-volume"></div><div class="small muted" style="margin-top:8px">Объём = вес × повторения</div></div>
     <div class="card"><h2>Группы мышц</h2><div class="row" style="align-items:flex-start"><div id="chart-muscle" style="flex:none"></div><div class="grow" id="chart-muscle-legend"></div></div></div>
     <div class="card"><h2>Прогресс веса</h2><select class="input" id="an-ex-select" onchange="renderAnalytics()"></select><div id="chart-progress" style="margin-top:12px"></div></div>
-    <div class="card"><h2>Калькулятор 1ПМ <span class="badge pro">PRO</span></h2>
+    <div class="card"><h2>Калькулятор 1ПМ</h2>
       <div class="row"><input type="number" class="input" id="pm-w" placeholder="Вес" inputmode="decimal" oninput="calcRM()"><span class="muted">×</span><input type="number" class="input" id="pm-r" placeholder="Повт." inputmode="numeric" oninput="calcRM()"><div style="flex:none; text-align:center; min-width:70px"><div class="big" id="pm-out">—</div><div class="small muted">кг, 1ПМ</div></div></div>
       <div class="small muted" style="margin-top:8px">Формула Эпли: вес × (1 + повторы ÷ 30)</div></div>
     <div class="card" id="an-top"></div>
@@ -198,6 +204,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
     <div class="card"><h2>Цели</h2>
       <div class="field"><label>Тренировок в неделю</label><select class="input" id="set-goal" onchange="saveSettings()"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
       <div class="field"><label>Единицы веса</label><select class="input" id="set-unit" onchange="saveSettings()"><option value="кг" selected>кг</option><option value="фунт">фунт</option></select></div>
+      <div class="field"><label>Оформление</label><select class="input" id="set-theme" onchange="saveSettings()"><option value="dark" selected>Тёмная</option><option value="light">Светлая</option><option value="auto">Как в системе</option></select></div>
     </div>
     <div class="card"><h2>Установка на главный экран</h2>
 <div class="small" style="line-height:1.7">
@@ -213,7 +220,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Robot
       <button class="btn btn-block" style="margin-bottom:10px" onclick="seedDemo(true)"> ⟲ Загрузить демо-данные</button>
       <button class="btn btn-danger btn-block" onclick="wipeAll()">Стереть всё</button>
     </div>
-    <div class="card small muted"><b style="color:var(--text)">Workout Tracker v1.4</b><br>Работает офлайн, всё в одном HTML-файле. Данные — в localStorage браузера; для надёжности делайте экспорт. На телефоне добавьте страницу на главный экран — будет как приложение.</div>
+    <div class="card small muted"><b style="color:var(--text)">Workout Tracker v1.5</b><br>Работает офлайн, всё в одном HTML-файле. Данные — в localStorage браузера; для надёжности делайте экспорт. На телефоне добавьте страницу на главный экран — будет как приложение.</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -247,9 +254,12 @@ function jsq(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'
 function exById(id){return DB.exercises.find(e=>e.id===id);}
 function load(){
   try{DB=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){DB=null;}
+  if(DB&&!DB._schema){ /* миграция со старых версий */
+    DB._schema=2; DB.settings=DB.settings||{goal:3,unit:'кг'};
+  }
   if(!DB||!DB.exercises){DB=null;seedDemo(false);}
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(DB));}
+function save(){DB._ver=(DB._ver||0)+1;localStorage.setItem(KEY,JSON.stringify(DB));}
 
 /* ==================== ДЕМО-ДАННЫЕ ==================== */
 function baseExercises(){
@@ -274,7 +284,7 @@ function baseExercises(){
   ];
 }
 function seedDemo(announce){
-  DB={exercises:baseExercises(),workouts:[],settings:{goal:3,unit:'кг'}};
+  DB={_schema:2,_ver:0,exercises:baseExercises(),workouts:[],settings:{goal:3,unit:'кг',theme:'dark'}};
   const ex=n=>DB.exercises.find(e=>e.name===n);
   const mk=(name,off,status,plan)=>{
     const d=new Date();d.setDate(d.getDate()-off);d.setHours(12,0,0,0);
@@ -414,12 +424,30 @@ function renderJournal(){
     '<div style="padding:10px 16px 6px">'+w.exercises.map(e=>{const ex=exById(e.exId);if(!ex)return '';
       return '<div class="small" style="padding:3px 0"><span class="mu-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:'+MUSCLE_COLOR[ex.muscle]+'"></span>'+h(ex.name)+' <span class="muted">· '+e.sets.length+' подх.</span></div>';}).join('')+'</div>'+
     '<div style="display:flex;gap:8px;padding:0 16px 14px">'+(w.status==='planned'?'<button class="btn btn-green grow btn-mini" style="padding:11px" onclick="openRunner(\''+w.id+'\')">▶ Начать</button>':'<button class="btn grow btn-mini" style="padding:11px" onclick="openWorkoutView(\''+w.id+'\')">Открыть</button>')+
-    '<button class="btn btn-mini" style="padding:11px 14px" onclick="openWorkoutEditor(\''+w.id+'\')">✎</button><button class="btn btn-danger btn-mini" style="padding:11px 14px" onclick="delWorkout(\''+w.id+'\')">🗑</button></div></div>').join(''):'<div class="card empty">'+(journalTab==='planned'?'Нет запланированных тренировок. Создайте план — и он появится в календаре.':'История пуста. Выполненные тренировки появятся здесь.')+'</div>';
+    '<button class="btn btn-mini" style="padding:11px 14px" onclick="openWorkoutEditor(\''+w.id+'\')">✎</button><button class="btn btn-mini" style="padding:11px 14px" onclick="openCopyWorkout(\''+w.id+'\')" title="В план">⧉</button><button class="btn btn-danger btn-mini" style="padding:11px 14px" onclick="delWorkout(\''+w.id+'\')">🗑</button></div></div>').join(''):'<div class="card empty">'+(journalTab==='planned'?'Нет запланированных тренировок. Создайте план — и он появится в календаре.':'История пуста. Выполненные тренировки появятся здесь.')+'</div>';
 }
 function delWorkout(id){
   openSheet(sheetHead('Удалить тренировку?','Удалить','confirmDel(\''+id+'\')')+'<p class="small muted">Тренировка будет удалена безвозвратно вместе с подходами.</p><button class="btn btn-danger btn-block" onclick="confirmDel(\''+id+'\')">Удалить</button>');
 }
 function confirmDel(id){DB.workouts=DB.workouts.filter(w=>w.id!==id);save();closeSheets();renderJournal();renderHome();renderCalendar();toast('Удалено');}
+
+/* ==================== КОПИРОВАНИЕ В ПЛАН ==================== */
+function openCopyWorkout(id){
+  const w=DB.workouts.find(x=>x.id===id);if(!w)return;
+  const tm=new Date();tm.setDate(tm.getDate()+1);
+  openSheet(sheetHead('Копировать в план','Скопировать','doCopyWorkout(\''+id+'\')')+
+    '<div class="field"><label>Дата</label><input type="date" class="input" id="cp-date" value="'+iso(tm)+'"></div>'+
+    '<div class="field"><label>Название</label><input class="input" id="cp-name" value="'+h(w.name)+'"></div>'+
+    '<p class="small muted">Упражнения и подходы перенесутся без отметок — готовый план на новый день.</p>');
+}
+function doCopyWorkout(id){
+  const w=DB.workouts.find(x=>x.id===id);if(!w)return;
+  const d=(document.getElementById('cp-date')||{}).value||iso(new Date());
+  const nm=(document.getElementById('cp-name')||{}).value||w.name;
+  DB.workouts.push({id:uid(),date:d,name:nm.trim()||'Тренировка',status:'planned',notes:w.notes||'',
+    exercises:JSON.parse(JSON.stringify(w.exercises)).map(e=>({exId:e.exId,sets:(e.sets||[]).map(st=>({w:st.w,r:st.r,done:false}))}))});
+  save();closeSheets();renderJournal();renderHome();renderCalendar();toast('Скопировано в план');
+}
 
 /* ==================== РЕДАКТОР ТРЕНИРОВКИ ==================== */
 let draft=null;
@@ -596,16 +624,29 @@ function delExercise(id){
 }
 
 /* ==================== АНАЛИТИКА ==================== */
-function renderAnalytics(){
+let _anVer=-1,_anCache=null;
+function computeStats(){
   const done=DB.workouts.filter(w=>w.status==='done');
-  // недельный объём
-  let bars=[],maxV=1;
+  const bars=[];let maxV=1;
   for(let i=7;i>=0;i--){
     const m=monday(new Date());m.setDate(m.getDate()-i*7);
     const m2=new Date(m);m2.setDate(m.getDate()+7);
     let v=0;done.forEach(w=>{const d=parse(w.date);if(d>=m&&d<m2)v+=volume(w);});
     bars.push({label:MON[m.getMonth()],v});if(v>maxV)maxV=v;
   }
+  const dist={};
+  done.forEach(w=>w.exercises.forEach(e=>{const ex=exById(e.exId);if(!ex)return;dist[ex.muscle]=(dist[ex.muscle]||0)+(e.sets||[]).length;}));
+  const entries=Object.entries(dist).sort((a,b)=>b[1]-a[1]);
+  const totalSets=entries.reduce((a,x)=>a+x[1],0)||1;
+  const top={};
+  done.forEach(w=>w.exercises.forEach(e=>{const ex=exById(e.exId);if(!ex)return;top[ex.name]=(top[ex.name]||0)+(e.sets||[]).length;}));
+  const topArr=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return {done,bars,maxV,entries,totalSets,topArr};
+}
+function renderAnalytics(){
+  if(_anVer!==DB._ver){_anCache=computeStats();_anVer=DB._ver;}
+  const done=_anCache.done;
+  const bars=_anCache.bars,maxV=_anCache.maxV;
   const W=340,H=120,bw=W/bars.length;
   let svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Объём по неделям">';
   bars.forEach((b,i)=>{
@@ -617,10 +658,7 @@ function renderAnalytics(){
   svg+='</svg>';
   document.getElementById('chart-volume').innerHTML=svg;
   // группы мышц
-  const dist={};
-  done.forEach(w=>w.exercises.forEach(e=>{const ex=exById(e.exId);if(!ex)return;dist[ex.muscle]=(dist[ex.muscle]||0)+(e.sets||[]).length;}));
-  const entries=Object.entries(dist).sort((a,b)=>b[1]-a[1]);
-  const totalSets=entries.reduce((a,x)=>a+x[1],0)||1;
+  const entries=_anCache.entries,totalSets=_anCache.totalSets;
   if(entries.length){
     const R=40,C=2*Math.PI*R;let off=0;let donut='<svg width="120" height="120" viewBox="0 0 100 100">';
     entries.forEach(([m,n])=>{const frac=n/totalSets;
@@ -657,11 +695,9 @@ function renderAnalytics(){
   } else pHtml='<div class="empty" style="padding:10px">Выберите упражнение, чтобы увидеть динамику максимального веса</div>';
   document.getElementById('chart-progress').innerHTML=pHtml;
   // топ упражнений
-  const top={};
-  done.forEach(w=>w.exercises.forEach(e=>{const ex=exById(e.exId);if(!ex)return;top[ex.name]=(top[ex.name]||0)+ (e.sets||[]).length;}));
-  const topArr=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const topArr=_anCache.topArr;
   const maxN=topArr.length?topArr[0][1]:1;
-  document.getElementById('an-top').innerHTML=topArr.length?'<h2>Топ упражнений <span class="badge pro">PRO</span></h2>'+topArr.map(([n,n2])=>'<div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">'+h(n)+'</div><div class="muted">'+n2+' подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:'+Math.round(n2/maxN*100)+'%;background:var(--blue)"></div></div></div>').join(''):'<h2>Топ упражнений</h2><div class="empty">Пока нет данных</div>';
+  document.getElementById('an-top').innerHTML=topArr.length?'<h2>Топ упражнений</h2>'+topArr.map(([n,n2])=>'<div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">'+h(n)+'</div><div class="muted">'+n2+' подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:'+Math.round(n2/maxN*100)+'%;background:var(--blue)"></div></div></div>').join(''):'<h2>Топ упражнений</h2><div class="empty">Пока нет данных</div>';
 }
 function calcRM(){
   const w=+document.getElementById('pm-w').value||0,r=+document.getElementById('pm-r').value||0;
@@ -672,8 +708,16 @@ function calcRM(){
 function saveSettings(){
   DB.settings.goal=+document.getElementById('set-goal').value;
   DB.settings.unit=document.getElementById('set-unit').value;
-  save();renderHome();toast('Сохранено');
+  DB.settings.theme=document.getElementById('set-theme').value;
+  applyTheme();save();renderAll();toast('Сохранено');
 }
+function applyTheme(){
+  const t=DB.settings.theme||'dark';
+  let mode=t;
+  if(t==='auto'&&window.matchMedia)mode=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  document.documentElement.dataset.theme=mode;
+}
+if(window.matchMedia){try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if((DB.settings.theme||'dark')==='auto')applyTheme();});}catch(e){}}
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='workout-tracker-backup.json';
@@ -685,7 +729,7 @@ function importData(input){
   const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);
     if(!d||!Array.isArray(d.exercises)||!Array.isArray(d.workouts))throw new Error('bad');
-    d.settings=d.settings||{goal:3,unit:'кг'};
+    d.settings=d.settings||{goal:3,unit:'кг',theme:'dark'};d._schema=2;delete d._ver;
     DB=d;save();renderAll();showView('home');toast('Данные импортированы');
   }catch(e){toast('Не удалось прочитать файл');}};
   r.readAsText(f);input.value='';
@@ -693,7 +737,7 @@ function importData(input){
 function wipeAll(){
   openSheet(sheetHead('Стереть всё?','Стереть','doWipe()')+'<p class="small muted">Все тренировки и упражнения будут удалены. Сначала можно сделать экспорт.</p><button class="btn btn-danger btn-block" onclick="doWipe()">Стереть без восстановления</button>');
 }
-function doWipe(){DB={exercises:[],workouts:[],settings:{goal:3,unit:'кг'}};save();closeSheets();renderAll();showView('home');toast('Данные стёрты');}
+function doWipe(){DB={_schema:2,_ver:0,exercises:[],workouts:[],settings:{goal:3,unit:'кг',theme:'dark'}};save();closeSheets();renderAll();showView('home');toast('Данные стёрты');}
 
 /* ==================== INIT ==================== */
 function renderAll(){renderHome();renderCalendar();renderJournal();renderExercises();renderAnalytics();}
@@ -701,7 +745,9 @@ load();
 (function syncSettingsUI(){
   document.getElementById('set-goal').value=String(DB.settings.goal||3);
   document.getElementById('set-unit').value=DB.settings.unit||'кг';
+  document.getElementById('set-theme').value=DB.settings.theme||'dark';
 })();
+applyTheme();
 renderAll();
 /* PWA: офлайн-кэш только на https (GitHub Pages) */
 /* PWA: автообновление — новый service worker перезагружает страницу сам */
