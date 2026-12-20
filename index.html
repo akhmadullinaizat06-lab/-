@@ -61,6 +61,8 @@ html[data-theme="light"]{
 .theme-switch input:checked+.tk{background:#30D158}
 .theme-switch input:checked+.tk::after{transform:translateX(20px)}
 .ver-line{text-align:center; color:var(--muted); font-size:12px; margin:28px 0 12px}
+.ios-input{flex:1; max-width:58%; text-align:right; background:transparent; border:none; color:var(--text); font-family:inherit; font-size:16px; outline:none}
+.ios-input::placeholder{color:var(--muted); opacity:.5}
 .card{background:linear-gradient(180deg,var(--card-top),var(--surface)); border:1px solid var(--card-line); border-radius:22px; padding:16px; margin-bottom:12px; box-shadow:var(--shadow)}
 .card h2{margin:0 0 12px; font-size:17px; font-weight:700}
 .row{display:flex; align-items:center; gap:12px}
@@ -244,7 +246,25 @@ html[data-theme="light"]{
       <div class="ios-row tappable" id="row-install" style="display:none" onclick="doInstall()"><div>Установить приложение</div><span class="chev">›</span></div>
       <div class="ios-row tappable" onclick="checkUpdates()"><div>Проверить обновления</div><span class="chev" id="upd-state">›</span></div>
     </div>
-    <div class="ver-line">Тренировки v1.8</div>
+    <div class="sec-label">Сервер</div>
+    <div class="ios-group">
+      <div class="ios-row"><div>Адрес</div><input id="srv-url" class="ios-input" placeholder="https://akhmad-workout.duckdns.org" onchange="saveServerCfg()"></div>
+      <div class="ios-row"><div>Имя</div><input id="srv-user" class="ios-input" placeholder="например, akhmad" onchange="saveServerCfg()"></div>
+      <div class="ios-row"><div>Секрет</div><input id="srv-sec" class="ios-input" type="password" placeholder="ключ доступа" onchange="saveServerCfg()"></div>
+    </div>
+    <div class="ios-group">
+      <div class="ios-row tappable" onclick="serverTest()"><div>Проверить связь</div><span class="chev" id="srv-state">›</span></div>
+      <div class="ios-row tappable" onclick="syncPush(false)"><div>Отправить на сервер</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="syncPull(false)"><div>Забрать с сервера</div><span class="chev">›</span></div>
+      <div class="ios-row"><div>Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
+      <div class="ios-row tappable" onclick="sendWeekly()"><div>Отправить сводку недели</div><span class="chev">›</span></div>
+    </div>
+    <div class="sec-label">Напоминания</div>
+    <div class="ios-group">
+      <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
+      <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
+    </div>
+    <div class="ver-line">Тренировки v2.0</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -283,7 +303,7 @@ function load(){
   }
   if(!DB||!DB.exercises){DB=null;seedDemo(false);}
 }
-function save(){DB._ver=(DB._ver||0)+1;localStorage.setItem(KEY,JSON.stringify(DB));}
+function save(){DB._ver=(DB._ver||0)+1;localStorage.setItem(KEY,JSON.stringify(DB));try{autoPush();}catch(e){}}
 
 /* ==================== ДЕМО-ДАННЫЕ ==================== */
 function baseExercises(){
@@ -768,7 +788,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='1.8';
+const APP_VERSION='2.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -804,6 +824,127 @@ function checkUpdates(){
     webDone=true;maybe();
   }).catch(()=>{webDone=true;maybe();});
 }
+/* ==================== СЕРВЕР ==================== */
+function srvCfg(){
+  const st=DB.settings||{};
+  return {url:(st.sUrl||'').replace(/\/+$/,''),user:(st.sUser||'').trim(),sec:st.sSec||''};
+}
+function saveServerCfg(){
+  const u=document.getElementById('srv-url'),p=document.getElementById('srv-sec'),n=document.getElementById('srv-user');
+  DB.settings=DB.settings||{};
+  if(u)DB.settings.sUrl=u.value.trim();
+  if(n)DB.settings.sUser=n.value.trim();
+  if(p)DB.settings.sSec=p.value.trim();
+  save();toast('Настройки сервера сохранены');
+}
+function srvCheck(){
+  const su=document.getElementById('srv-url'),sp=document.getElementById('srv-sec'),sn=document.getElementById('srv-user');
+  if(su)su.value=(DB.settings&&DB.settings.sUrl)||'';
+  if(sp)sp.value=(DB.settings&&DB.settings.sSec)||'';
+  if(sn)sn.value=(DB.settings&&DB.settings.sUser)||'';
+  const c=srvCfg();
+  if(!c.url||!c.user||!c.sec){toast('Укажи адрес, имя и секрет сервера');return null;}
+  return c;
+}
+function srvHeaders(extra){
+  const h=extra||{};h['X-Access-Key']=(DB.settings&&DB.settings.sSec)||'';
+  return h;
+}
+function srvNotify(text){
+  const c=srvCheck();if(!c)return;
+  fetch(c.url+'/api/notify',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:text})})
+    .then(r=>r.json()).then(j=>toast(j.ok?'Отправлено ✓':'Ошибка: '+(j.error||('HTTP '+(j.status||'')))))
+    .catch(()=>toast('Сервер недоступен'));
+}
+function serverTest(){
+  const c=srvCheck();if(!c)return;
+  const s=document.getElementById('srv-state');if(s)s.textContent='…';
+  fetch(c.url+'/api/health',{headers:srvHeaders()})
+    .then(r=>r.json()).then(j=>{if(s)s.textContent='✓';toast('Связь есть: сервер жив');})
+    .catch(()=>{if(s)s.textContent='×';toast('Сервер недоступен');});
+}
+function sendWeekly(){
+  const from=new Date();from.setDate(from.getDate()-6);
+  const fromIso=iso(from),toIso=iso(new Date());
+  const done=DB.workouts.filter(w=>w.status==='done'&&w.date>=fromIso);
+  let sets=0,vol=0;
+  done.forEach(w=>{(w.exercises||[]).forEach(e=>{((e.sets)||[]).forEach(x=>{if(x.done){sets++;vol+=(+x.w||0)*(+x.r||0);}});});});
+  const txt='Тренировки, '+fmtDate(fromIso)+'–'+fmtDate(toIso)+': '+done.length+' тренировок, '+sets+' подходов, объём '+Math.round(vol)+' кг'+(done.length?' 💪':' — запланируй тренировку!');
+  srvNotify(txt);
+}
+function syncPush(silent){
+  const c=srvCheck();if(!c)return;
+  const payload={_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,settings:DB.settings,updated:new Date().toISOString()};
+  fetch(c.url+'/api/push',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,payload:payload})})
+    .then(r=>r.json()).then(j=>{
+      if(j.ok){DB.settings.lastSync=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
+        if(!silent)toast('Отправлено на сервер ✓');}
+      else if(!silent)toast('Ошибка: '+(j.error||''));
+    })
+    .catch(()=>{if(!silent)toast('Сервер недоступен');});
+}
+function syncPull(silent){
+  const c=srvCheck();if(!c)return;
+  fetch(c.url+'/api/pull?user='+encodeURIComponent(c.user),{headers:srvHeaders()})
+    .then(r=>r.json()).then(j=>{
+      if(!j.ok){if(!silent)toast('Ошибка: '+(j.error||''));return;}
+      if(!j.payload||!Array.isArray(j.payload.exercises)||!Array.isArray(j.payload.workouts)){if(!silent)toast('На сервере пока нет данных');return;}
+      const keep={};
+      ['sUrl','sUser','sSec','sAuto','remTime','remOn','theme','goal','unit'].forEach(k=>{if(DB.settings[k]!==undefined)keep[k]=DB.settings[k];});
+      DB.exercises=j.payload.exercises;DB.workouts=j.payload.workouts;
+      DB.settings=j.payload.settings||{};
+      Object.keys(keep).forEach(k=>{DB.settings[k]=keep[k];});
+      DB._schema=2;DB._ver=(DB._ver||0)+1;
+      localStorage.setItem(KEY,JSON.stringify(DB));
+      renderAll();
+      if(!silent)toast('Загружено с сервера ✓');
+    })
+    .catch(()=>{if(!silent)toast('Сервер недоступен');});
+}
+let _pushT=null;
+function autoPush(){
+  const st=DB.settings||{};
+  if(st.sAuto===false)return;
+  if(!st.sUrl||!st.sUser||!st.sSec)return;
+  clearTimeout(_pushT);_pushT=setTimeout(()=>syncPush(true),3000);
+}
+function setSyncAuto(on){
+  DB.settings=DB.settings||{};DB.settings.sAuto=on;save();
+  toast(on?'Автосинхронизация включена':'Автосинхронизация выключена');
+  if(on)syncPush(true);
+}
+function startSync(){
+  syncRemUI();
+  const st=DB.settings||{};
+  if(st.sUrl&&st.sUser&&st.sSec&&st.sAuto!==false)setTimeout(()=>syncPull(true),800);
+}
+function saveRemTime(){
+  const el=document.getElementById('rem-time');
+  DB.settings=DB.settings||{};DB.settings.remTime=el.value||'19:00';save();
+}
+function setReminders(on){
+  DB.settings=DB.settings||{};
+  if(!window.AndroidBridge){
+    toast('Напоминания работают только в приложении');
+    if(on)DB.settings.remOn=false;save();syncRemUI();return;
+  }
+  if(on){
+    const parts=(DB.settings.remTime||'19:00').split(':');
+    const r=window.AndroidBridge.askReminders(parseInt(parts[0]||'19',10),parseInt(parts[1]||'0',10));
+    if(r&&r.indexOf('включены')>=0){DB.settings.remOn=true;}else{DB.settings.remOn=false;}
+    if(r)toast(r);
+  }else{
+    window.AndroidBridge.cancelReminders();
+    DB.settings.remOn=false;toast('Напоминания выключены');
+  }
+  save();syncRemUI();
+}
+function syncRemUI(){
+  const t=document.getElementById('rem-time'),c=document.getElementById('rem-on'),a=document.getElementById('sync-auto');
+  if(t)t.value=(DB.settings&&DB.settings.remTime)||'19:00';
+  if(c)c.checked=!!(DB.settings&&DB.settings.remOn);
+  if(a)a.checked=!(DB.settings&&DB.settings.sAuto===false);
+}
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='workout-tracker-backup.json';
@@ -836,6 +977,7 @@ function syncSettingsUI(){
 syncSettingsUI();
 applyTheme();
 renderAll();
+try{startSync();}catch(e){}
 var _sv=null;try{_sv=localStorage.getItem('workoutTracker.view');}catch(e){}
 showView(_sv&&document.getElementById('view-'+_sv)?_sv:'home');
 /* PWA: офлайн-кэш только на https (GitHub Pages) */
