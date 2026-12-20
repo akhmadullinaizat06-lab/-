@@ -264,7 +264,7 @@ html[data-theme="light"]{
       <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
       <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v2.0</div>
+    <div class="ver-line">Тренировки v2.1</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -788,7 +788,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -827,7 +827,8 @@ function checkUpdates(){
 /* ==================== СЕРВЕР ==================== */
 function srvCfg(){
   const st=DB.settings||{};
-  return {url:(st.sUrl||'').replace(/\/+$/,''),user:(st.sUser||'').trim(),sec:st.sSec||''};
+  const dSec=(window.AndroidBridge&&window.AndroidBridge.getServerSecret)?(window.AndroidBridge.getServerSecret()||''):'';
+  return {url:(st.sUrl||'https://akhmad-workout.duckdns.org').replace(/\/+$/,''),user:(st.sUser||'akhmad').trim(),sec:st.sSec||dSec};
 }
 function saveServerCfg(){
   const u=document.getElementById('srv-url'),p=document.getElementById('srv-sec'),n=document.getElementById('srv-user');
@@ -905,7 +906,8 @@ let _pushT=null;
 function autoPush(){
   const st=DB.settings||{};
   if(st.sAuto===false)return;
-  if(!st.sUrl||!st.sUser||!st.sSec)return;
+  const c=srvCfg();
+  if(!c.url||!c.user||!c.sec)return;
   clearTimeout(_pushT);_pushT=setTimeout(()=>syncPush(true),3000);
 }
 function setSyncAuto(on){
@@ -915,8 +917,8 @@ function setSyncAuto(on){
 }
 function startSync(){
   syncRemUI();
-  const st=DB.settings||{};
-  if(st.sUrl&&st.sUser&&st.sSec&&st.sAuto!==false)setTimeout(()=>syncPull(true),800);
+  const c=srvCfg();
+  if(c.url&&c.user&&c.sec&&!(DB.settings&&DB.settings.sAuto===false))setTimeout(()=>syncPull(true),800);
 }
 function saveRemTime(){
   const el=document.getElementById('rem-time');
