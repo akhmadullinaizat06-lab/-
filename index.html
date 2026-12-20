@@ -153,6 +153,24 @@ html[data-theme="light"]{
 .legend span{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted)}
 .legend i{width:10px; height:10px; border-radius:3px; display:block}
 @media print{ .tabs,.topbar .gear{display:none} .screen{display:block!important} .app{max-width:100%} }
+
+/* === Assistant === */
+.ai-list{padding:6px 12px 0}
+.ai-msg{display:flex;margin:8px 0}
+.ai-msg.me{justify-content:flex-end}
+.ai-bub{max-width:80%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.ai-msg.ai .ai-bub{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.ai-msg.me .ai-bub{background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+.ai-img{max-width:200px;max-height:200px;border-radius:12px;display:block;margin:4px 0 6px}
+.ai-typing{letter-spacing:3px;color:var(--muted)}
+.ai-compose{position:sticky;bottom:calc(132px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;padding:8px 10px 0}
+.ai-plus,.ai-send{width:40px;height:40px;border-radius:20px;flex:none;font-size:18px;line-height:1}
+.ai-plus{background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.ai-send{background:var(--blue);border:none;color:#fff}
+.ai-in{flex:1;min-height:40px;max-height:120px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px 14px;color:var(--text);font-size:15px;resize:none;font-family:inherit}
+.ai-in::placeholder{color:var(--muted)}
+#ai-file{display:none}
+.ai-note{margin:10px 12px 0;padding:12px 14px;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -196,6 +214,7 @@ html[data-theme="light"]{
     <div class="seg">
       <button id="seg-planned" class="on" onclick="setJournalTab('planned')">Запланированные</button>
       <button id="seg-done" onclick="setJournalTab('done')">История</button>
+      <button id="seg-work" onclick="setJournalTab('work')">Работа</button>
     </div>
     <div id="journal-list"></div>
     <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openWorkoutEditor()">＋ Новая тренировка</button>
@@ -207,6 +226,19 @@ html[data-theme="light"]{
     <div class="chips" id="ex-chips" style="margin-top:10px"></div>
     <div class="card" id="ex-list"></div>
     <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openExerciseEditor()">＋ Добавить упражнение</button>
+  </div>
+
+  <div class="screen" id="view-assistant">
+    <div class="topbar"><h1>Ассистент</h1><div class="sub">Говори — я запишу за тебя</div></div>
+    <div class="card ai-note" id="ai-note">Ассистент работает через твой сервер. Заполни раздел «Сервер» в Настройках (адрес, имя, секрет) — и я начну отвечать.</div>
+    <div id="ai-preview" style="display:none;padding:8px 12px 0"><img class="ai-img" id="ai-preview-img" style="max-width:120px"></div>
+    <div id="ai-list" class="ai-list"></div>
+    <div class="ai-compose">
+      <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
+      <input type="file" id="ai-file" accept="image/*" onchange="aiFileChosen(this)">
+      <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)"></textarea>
+      <button class="ai-send" onclick="aiSend()" aria-label="Отправить">↑</button>
+    </div>
   </div>
 
   <div class="screen" id="view-analytics">
@@ -264,10 +296,10 @@ html[data-theme="light"]{
       <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
       <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v2.2</div>
+    <div class="ver-line">Тренировки v2.3</div>
   </div>
 
-  <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
+  <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
 
   <div class="backdrop" id="backdrop" onclick="closeSheets()"></div>
   <div class="sheet" id="sheet"></div>
@@ -301,6 +333,7 @@ function load(){
   if(DB&&!DB._schema){ /* миграция со старых версий */
     DB._schema=2; DB.settings=DB.settings||{goal:3,unit:'кг'};
   }
+  if(DB&&!DB.work)DB.work=[];
   if(!DB||!DB.exercises){DB=null;seedDemo(false);}
 }
 function save(){DB._ver=(DB._ver||0)+1;localStorage.setItem(KEY,JSON.stringify(DB));try{autoPush();}catch(e){}}
@@ -367,6 +400,7 @@ function showView(v,dir){
   if(v==='journal')renderJournal();
   if(v==='exercises')renderExercises();
   if(v==='analytics')renderAnalytics();
+  if(v==='assistant')renderAssistant();
 }
 let toastTimer=null;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
@@ -468,8 +502,29 @@ function renderCalDay(){
 'use strict';
 /* ==================== ЖУРНАЛ ==================== */
 let journalTab='planned';
-function setJournalTab(t){journalTab=t;document.getElementById('seg-planned').classList.toggle('on',t==='planned');document.getElementById('seg-done').classList.toggle('on',t==='done');renderJournal();}
+function setJournalTab(t){journalTab=t;document.getElementById('seg-planned').classList.toggle('on',t==='planned');document.getElementById('seg-done').classList.toggle('on',t==='done');const w=document.getElementById('seg-work');if(w)w.classList.toggle('on',t==='work');renderJournal();}
+function renderWork(){
+  if(!DB.work)DB.work=[];
+  const list=DB.work.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const K={shift:'Смена',salary:'Зарплата',ops:'Операции'};
+  const month=iso(new Date()).slice(0,7);
+  const ms=list.filter(x=>x.date.startsWith(month));
+  const sum=ms.reduce((s,x)=>s+(Number(x.amount)||0),0);
+  let out='<div class="card" style="margin-bottom:12px"><div><div class="small muted">Этот месяц</div><div style="font-weight:800;font-size:22px">'+sum+' ₽</div><div class="small muted">'+ms.filter(x=>x.kind==='shift').length+' смен · '+ms.filter(x=>x.kind==='salary').length+' выплат · '+Object.keys(ms.reduce((o,x)=>{Object.keys(x.ops||{}).forEach(k=>o[k]=(o[k]||0)+Number(x.ops[k]||0));return o;},{})).length+' видов операций</div></div></div>';
+  out+=list.length?list.map(w=>{
+    const kindName=K[w.kind]||'Запись';
+    let det='';
+    if(w.hours)det+='<div class="small muted">⏱ '+w.hours+' ч</div>';
+    if(w.amount)det+='<div class="small" style="font-weight:700;color:var(--green)">'+w.amount+' ₽</div>';
+    const ops=Object.keys(w.ops||{}).map(k=>k+' × '+w.ops[k]).join(', ');
+    if(ops)det+='<div class="small muted">'+h(ops)+'</div>';
+    if(w.note)det+='<div class="small muted">'+h(w.note)+'</div>';
+    return '<div class="card" style="padding:12px 16px;margin-bottom:10px"><div class="row"><div class="grow"><div style="font-weight:700">'+kindName+'</div><div class="small muted">'+fmtDateFull(w.date)+'</div></div><div style="text-align:right">'+det+'</div></div></div>';
+  }).join(''):'<div class="card small muted" style="padding:14px">Пока пусто. Попроси ассистента: «сегодня смена с 9 до 18, операций — 23» — или пришли скриншот с графиком, он сам всё запишет.</div>';
+  document.getElementById('journal-list').innerHTML=out;
+}
 function renderJournal(){
+  if(journalTab==='work'){renderWork();return;}
   const list=DB.workouts.filter(w=>w.status===journalTab).sort((a,b)=>journalTab==='planned'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
   document.getElementById('journal-list').innerHTML=list.length?list.map(w=>
     '<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><div style="padding:14px 16px 0"><div class="row"><div class="grow"><div style="font-weight:700">'+h(w.name)+'</div><div class="small muted">'+fmtDateFull(w.date)+'</div></div><span class="badge '+(w.status==='done'?'done':'plan')+'">'+(w.status==='done'?'выполнено':'план')+'</span></div></div>'+
@@ -788,7 +843,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -823,6 +878,101 @@ function checkUpdates(){
     }
     webDone=true;maybe();
   }).catch(()=>{webDone=true;maybe();});
+}
+/* ==================== АССИСТЕНТ ==================== */
+const AIKEY='workoutTracker.chat';
+let aiMsgs=[];
+try{aiMsgs=JSON.parse(localStorage.getItem(AIKEY)||'[]');}catch(e){aiMsgs=[];}
+let aiImg=null;
+function aiSave(){try{localStorage.setItem(AIKEY,JSON.stringify(aiMsgs.slice(-60)));}catch(e){}}
+function renderAssistant(){
+  const note=document.getElementById('ai-note');
+  if(note){const c=srvCfg();note.style.display=(c.url&&c.sec)?'none':'block';}
+  const el=document.getElementById('ai-list');if(!el)return;
+  el.innerHTML=aiMsgs.map(function(m){
+    if(m.pending)return '<div class="ai-msg ai"><div class="ai-bub ai-typing">···</div></div>';
+    let body='';
+    if(m.img)body+='<img class="ai-img" src="'+m.img+'">';
+    if(m.text)body+=h(m.text);
+    if(m.parts&&m.parts.length)body+='<div style="margin-top:6px">'+m.parts.map(function(p){return '<span class="small" style="color:var(--green)">✓ '+h(p)+'</span>';}).join(' ')+'</div>';
+    return '<div class="ai-msg '+(m.role==='user'?'me':'ai')+'"><div class="ai-bub">'+body+'</div></div>';
+  }).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function aiPickFile(){document.getElementById('ai-file').click();}
+function aiFileChosen(inp){
+  const f=inp.files&&inp.files[0];inp.value='';
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){const im=new Image();im.onload=function(){
+    const max=1000;let w=im.width,hh=im.height;
+    if(w>max){hh=Math.round(hh*max/w);w=max;}
+    if(hh>max){w=Math.round(w*max/hh);hh=max;}
+    const c=document.createElement('canvas');c.width=w;c.height=hh;
+    c.getContext('2d').drawImage(im,0,0,w,hh);
+    aiImg=c.toDataURL('image/jpeg',0.85);
+    const pv=document.getElementById('ai-preview-img');
+    if(pv)pv.src=aiImg;
+    const pb=document.getElementById('ai-preview');
+    if(pb)pb.style.display='block';
+    toast('Фото готово — напиши, что с ним сделать');
+  };im.src=r.result;};
+  r.readAsDataURL(f);
+}
+function aiKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend();}}
+function aiSend(){
+  const box=document.getElementById('ai-input');
+  const text=(box?box.value:'').trim();
+  const img=aiImg;
+  if(!text&&!img){toast('Напиши сообщение или добавь фото');return;}
+  const c=srvCfg();
+  if(!c.url||!c.sec){toast('Сначала настрой сервер в Настройках');return;}
+  aiMsgs.push({role:'user',text:text,img:img||null});
+  aiMsgs.push({role:'ai',text:'',pending:true});
+  aiSave();box.value='';aiImg=null;
+  const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
+  renderAssistant();
+  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:text,image:img||''})})
+    .then(r=>r.json()).then(j=>{
+      aiMsgs.pop();
+      if(j.status!=='ok'){aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка')});aiSave();renderAssistant();return;}
+      const parts=aiDoActions(j.actions||[]);
+      aiMsgs.push({role:'ai',text:j.reply||'',parts:parts});
+      aiSave();renderAssistant();
+      if(parts.length)toast('Записано: '+parts.join(', '));
+    })
+    .catch(function(){aiMsgs.pop();aiMsgs.push({role:'ai',text:'Сервер недоступен'});aiSave();renderAssistant();});
+}
+function aiDoActions(acts){
+  const parts=[];
+  (acts||[]).forEach(function(a){
+    try{
+      if(a.type==='add_exercise'){
+        const nm=String(a.name||'').trim();if(!nm)return;
+        if(!DB.exercises.some(function(e){return e.name.toLowerCase()===nm.toLowerCase();}))
+          DB.exercises.push({id:uid(),name:nm,muscle:a.muscle||'Другое',type:a.type||'Сила',videoUrl:'',notes:a.notes||''});
+        parts.push('упражнение «'+nm+'»');
+      }else if(a.type==='add_workout'){
+        const d=(a.date||iso(new Date())).slice(0,10);
+        const w={id:uid(),date:d,name:a.name||'Тренировка',status:a.status||'done',notes:a.notes||'',exercises:[]};
+        (a.exercises||[]).forEach(function(e){
+          let ex=DB.exercises.find(function(x){return x.name.toLowerCase()===String(e.name||'').toLowerCase();});
+          if(!ex){ex={id:uid(),name:e.name||'Упражнение',muscle:e.muscle||'Другое',type:e.type||'Сила',videoUrl:'',notes:''};DB.exercises.push(ex);}
+          w.exercises.push({exId:ex.id,sets:(e.sets||[]).map(function(s){return {w:Number(s[0])||0,r:Number(s[1])||0,done:w.status==='done'};})});
+        });
+        DB.workouts.push(w);
+        parts.push((w.status==='planned'?'план':'тренировка')+' «'+w.name+'»');
+      }else if(a.type==='add_work'){
+        if(!DB.work)DB.work=[];
+        DB.work.push({id:uid(),date:(a.date||iso(new Date())).slice(0,10),kind:a.kind||'shift',hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
+        parts.push(a.kind==='salary'?'зарплата':'запись о работе');
+      }else if(a.type==='set_goal'){
+        if(Number(a.value)>0){DB.settings.goal=Number(a.value);parts.push('цель: '+a.value);}
+      }
+    }catch(e){}
+  });
+  if(parts.length){DB._ver=(DB._ver||0)+1;save();renderAll();}
+  return parts;
 }
 /* ==================== СЕРВЕР ==================== */
 function srvCfg(){
@@ -875,7 +1025,7 @@ function sendWeekly(){
 }
 function syncPush(silent){
   const c=srvCheck();if(!c)return;
-  const payload={_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,settings:DB.settings,updated:new Date().toISOString()};
+  const payload={_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,work:DB.work||[],settings:DB.settings,updated:new Date().toISOString()};
   fetch(c.url+'/api/push',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,payload:payload})})
     .then(r=>r.json()).then(j=>{
       if(j.ok){DB.settings.lastSync=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
@@ -893,6 +1043,8 @@ function syncPull(silent){
       const keep={};
       ['sUrl','sUser','sSec','sAuto','remTime','remOn','theme','goal','unit'].forEach(k=>{if(DB.settings[k]!==undefined)keep[k]=DB.settings[k];});
       DB.exercises=j.payload.exercises;DB.workouts=j.payload.workouts;
+      if(!DB.work)DB.work=[];
+      if(Array.isArray(j.payload.work))DB.work=j.payload.work;
       DB.settings=j.payload.settings||{};
       Object.keys(keep).forEach(k=>{DB.settings[k]=keep[k];});
       DB._schema=2;DB._ver=(DB._ver||0)+1;
