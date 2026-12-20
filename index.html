@@ -155,22 +155,26 @@ html[data-theme="light"]{
 @media print{ .tabs,.topbar .gear{display:none} .screen{display:block!important} .app{max-width:100%} }
 
 /* === Assistant === */
-.ai-list{padding:6px 12px 0}
-.ai-msg{display:flex;margin:8px 0}
+#view-assistant{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden}
+.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
+.ai-msg{display:flex;margin:2px 0}
 .ai-msg.me{justify-content:flex-end}
-.ai-bub{max-width:80%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.ai-bub{max-width:82%;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .ai-msg.ai .ai-bub{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
 .ai-msg.me .ai-bub{background:var(--blue);color:#fff;border-bottom-right-radius:6px}
-.ai-img{max-width:200px;max-height:200px;border-radius:12px;display:block;margin:4px 0 6px}
+.ai-img{max-width:220px;max-height:200px;border-radius:12px;display:block;margin:2px 0 4px}
 .ai-typing{letter-spacing:3px;color:var(--muted)}
-.ai-compose{position:sticky;bottom:calc(132px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;padding:8px 10px 0}
-.ai-plus,.ai-send{width:40px;height:40px;border-radius:20px;flex:none;font-size:18px;line-height:1}
-.ai-plus{background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.ai-preview{flex:none;align-items:center;gap:10px;padding:8px 14px 0}
+.ai-preview img{width:54px;height:54px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.ai-prev-x{width:28px;height:28px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:13px;flex:none}
+.ai-compose{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+.ai-plus,.ai-send{width:42px;height:42px;border-radius:21px;flex:none;font-size:19px;line-height:1}
+.ai-plus{background:var(--surface2);border:1px solid var(--line);color:var(--text)}
 .ai-send{background:var(--blue);border:none;color:#fff}
-.ai-in{flex:1;min-height:40px;max-height:120px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px 14px;color:var(--text);font-size:15px;resize:none;font-family:inherit}
+.ai-plus:active,.ai-send:active,.ai-prev-x:active{transform:scale(.94)}
+.ai-in{flex:1;min-height:42px;max-height:120px;background:var(--surface);border:1px solid var(--line);border-radius:21px;padding:11px 15px;color:var(--text);font-size:15px;resize:none;font-family:inherit;line-height:1.35}
 .ai-in::placeholder{color:var(--muted)}
 #ai-file{display:none}
-.ai-note{margin:10px 12px 0;padding:12px 14px;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -229,19 +233,20 @@ html[data-theme="light"]{
   </div>
 
   <div class="screen" id="view-assistant">
-    <div class="topbar"><h1>Ассистент</h1><div class="sub">Говори — я запишу за тебя</div></div>
-    <div class="card ai-note" id="ai-note">Ассистент работает через твой сервер. Заполни раздел «Сервер» в Настройках (адрес, имя, секрет) — и я начну отвечать.</div>
-    <div id="ai-preview" style="display:none;padding:8px 12px 0"><img class="ai-img" id="ai-preview-img" style="max-width:120px"></div>
-    <div id="ai-list" class="ai-list"></div>
+    <div class="ai-chat" id="ai-list"></div>
+    <div class="ai-preview" id="ai-preview" style="display:none">
+      <img id="ai-preview-img" alt="">
+      <button class="ai-prev-x" onclick="aiClearImg()" aria-label="Убрать фото">✕</button>
+    </div>
     <div class="ai-compose">
       <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
       <input type="file" id="ai-file" accept="image/*" onchange="aiFileChosen(this)">
-      <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)"></textarea>
+      <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)" oninput="aiGrow(this)"></textarea>
       <button class="ai-send" onclick="aiSend()" aria-label="Отправить">↑</button>
     </div>
   </div>
 
-  <div class="screen" id="view-analytics">
+    <div class="screen" id="view-analytics">
     <div class="topbar"><h1>Аналитика</h1><div class="sub">Динамика и прогресс</div></div>
          
     </div>
@@ -296,7 +301,7 @@ html[data-theme="light"]{
       <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
       <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v2.3</div>
+    <div class="ver-line">Тренировки v2.4</div>
   </div>
 
   <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
@@ -843,7 +848,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -886,9 +891,11 @@ try{aiMsgs=JSON.parse(localStorage.getItem(AIKEY)||'[]');}catch(e){aiMsgs=[];}
 let aiImg=null;
 function aiSave(){try{localStorage.setItem(AIKEY,JSON.stringify(aiMsgs.slice(-60)));}catch(e){}}
 function renderAssistant(){
-  const note=document.getElementById('ai-note');
-  if(note){const c=srvCfg();note.style.display=(c.url&&c.sec)?'none':'block';}
   const el=document.getElementById('ai-list');if(!el)return;
+  if(!aiMsgs.length){
+    el.innerHTML='<div class="ai-msg ai"><div class="ai-bub">Привет! Я твой ассистент. Могу записать тренировку, смену или зарплату — текстом или по фото графика. Просто напиши или нажми ＋.</div></div>';
+    return;
+  }
   el.innerHTML=aiMsgs.map(function(m){
     if(m.pending)return '<div class="ai-msg ai"><div class="ai-bub ai-typing">···</div></div>';
     let body='';
@@ -899,7 +906,11 @@ function renderAssistant(){
   }).join('');
   el.scrollTop=el.scrollHeight;
 }
-function aiPickFile(){document.getElementById('ai-file').click();}
+function aiPickFile(){const f=document.getElementById('ai-file');if(f)f.click();}
+function aiClearImg(){
+  aiImg=null;
+  const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
+}
 function aiFileChosen(inp){
   const f=inp.files&&inp.files[0];inp.value='';
   if(!f)return;
@@ -914,12 +925,25 @@ function aiFileChosen(inp){
     const pv=document.getElementById('ai-preview-img');
     if(pv)pv.src=aiImg;
     const pb=document.getElementById('ai-preview');
-    if(pb)pb.style.display='block';
-    toast('Фото готово — напиши, что с ним сделать');
+    if(pb)pb.style.display='flex';
+    const box=document.getElementById('ai-input');if(box)box.focus();
   };im.src=r.result;};
   r.readAsDataURL(f);
 }
+function aiGrow(t){if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px';}
 function aiKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend();}}
+function aiHistory(){
+  const hs=[];
+  aiMsgs.forEach(function(m){
+    if(m.pending)return;
+    let t=(m.text||'').trim();
+    if(m.img)t+=(t?' ':'')+'[прикреплено фото]';
+    if(m.parts&&m.parts.length)t+=(t?' ':'')+'[записано: '+m.parts.join('; ')+']';
+    if(!t)return;
+    hs.push({role:m.role==='user'?'user':'ai',text:t});
+  });
+  return hs.slice(-20);
+}
 function aiSend(){
   const box=document.getElementById('ai-input');
   const text=(box?box.value:'').trim();
@@ -929,15 +953,15 @@ function aiSend(){
   if(!c.url||!c.sec){toast('Сначала настрой сервер в Настройках');return;}
   aiMsgs.push({role:'user',text:text,img:img||null});
   aiMsgs.push({role:'ai',text:'',pending:true});
-  aiSave();box.value='';aiImg=null;
+  aiSave();box.value='';aiGrow(box);aiImg=null;
   const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
   renderAssistant();
-  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:text,image:img||''})})
+  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',text:text,image:img||'',history:aiHistory()})})
     .then(r=>r.json()).then(j=>{
       aiMsgs.pop();
       if(j.status!=='ok'){aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка')});aiSave();renderAssistant();return;}
       const parts=aiDoActions(j.actions||[]);
-      aiMsgs.push({role:'ai',text:j.reply||'',parts:parts});
+      aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts});
       aiSave();renderAssistant();
       if(parts.length)toast('Записано: '+parts.join(', '));
     })
@@ -974,7 +998,7 @@ function aiDoActions(acts){
   if(parts.length){DB._ver=(DB._ver||0)+1;save();renderAll();}
   return parts;
 }
-/* ==================== СЕРВЕР ==================== */
+/* ==================== СЕРВЕР ==================== *//* ==================== СЕРВЕР ==================== */
 function srvCfg(){
   const st=DB.settings||{};
   const dSec=(window.AndroidBridge&&window.AndroidBridge.getServerSecret)?(window.AndroidBridge.getServerSecret()||''):'';
