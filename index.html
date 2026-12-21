@@ -302,6 +302,47 @@ html[data-theme="light"]{
 @media (prefers-reduced-motion:reduce){.an-card{opacity:1;animation:none}}
 
 @media (prefers-reduced-motion:reduce){.tab::after{display:none}}
+/* === КАЛЕНДАРЬ РАБОТЫ === */
+#view-work{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.wk-nav{width:34px;height:34px;border-radius:17px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:18px;font-weight:700;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+.wk-cell{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.wk-cell .wd{font-size:15px;font-weight:800;line-height:1}
+.wk-cell .wt{font-size:8.5px;opacity:.9;line-height:1.35;letter-spacing:.2px}
+.wk-cell .wp{font-size:10px;font-weight:800;line-height:1.35}
+.wk-cell.today{outline:2px solid var(--text);outline-offset:-2px}
+.wk-typechips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.wk-typechips .chip{display:inline-flex;align-items:center}
+.wk-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;flex:none}
+.wk-done{display:flex;background:var(--surface2);border-radius:12px;padding:2px;margin-bottom:12px}
+.wk-done button{flex:1;border:none;background:transparent;color:var(--muted);padding:9px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.wk-done button.on{background:var(--surface3);color:var(--text)}
+.wk-st-dot{width:32px;height:32px;border-radius:10px;flex:none;border:1px solid var(--line);cursor:pointer;padding:0}
+.wk-empty{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--surface2);color:var(--muted);font-size:14px;font-weight:700}
+.wk-empty.out{opacity:.28}
+.wk-empty.today{outline:2px solid var(--blue);outline-offset:-2px}
+.wk-sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+.wk-sum-grid .v{font-size:19px;font-weight:800;margin-top:2px}
+.wk-sum-grid .s{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.wk-op{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wk-op:last-child{border-bottom:none}
+.wk-op .grow{min-width:0;flex:1}
+.wk-op b{display:block;font-size:14.5px}
+.wk-stepper{display:flex;align-items:center;gap:10px;flex:none}
+.wk-step{width:32px;height:32px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:17px;font-weight:700;cursor:pointer;line-height:1}
+.wk-ov{min-width:26px;text-align:center;font-size:16px;font-weight:800;cursor:pointer}
+.wk-ov-inp{width:58px;text-align:center;font-size:16px;font-weight:800;background:var(--surface2);border:1.5px solid var(--blue);border-radius:10px;color:var(--text);outline:none;font-family:inherit}
+.wk-calc{background:var(--surface2);border-radius:14px;padding:12px 14px;margin:12px 0 0;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.wk-calc .row{display:flex;justify-content:space-between;align-items:center}
+.wk-calc .total{font-size:17px;font-weight:800;border-top:1px solid var(--line);padding-top:9px}
+.wk-calc .total span{color:var(--muted);font-weight:600}
+.wk-timerow{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+.wk-timerow span{color:var(--muted);font-weight:700}
+input.wk-time{flex:1;background:var(--surface2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font-size:15px;font-family:inherit;outline:none;min-width:0}
+input.wk-time:focus{border-color:var(--blue)}
+.wk-in{background:var(--surface2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px 11px;font-size:14px;font-family:inherit;outline:none;min-width:0}
+.wk-in.k{width:64px;flex:none}
+.wk-in:focus{border-color:var(--blue)}
+.wk-del{width:32px;height:32px;border-radius:10px;flex:none;background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px}
 </style>
 </head>
 <body>
@@ -359,8 +400,13 @@ html[data-theme="light"]{
   </div>
 
   <div class="screen" id="view-work">
-    <div class="topbar"><h1>Работа</h1><div class="sub">Смены и операции</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
-    <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></div><h2>Работа</h2><p class="small muted">Здесь появятся смены и операции — их уже умеет записывать ассистент.</p><div class="small muted soon-note">Раздел будет настроен в следующей итерации</div></div>
+    <div class="card">
+      <div class="cal-head"><button class="wk-nav" onclick="wkNav(-1)" aria-label="Предыдущий месяц">‹</button><b id="wk-title"></b><button class="wk-nav" onclick="wkNav(1)" aria-label="Следующий месяц">›</button></div>
+      <div class="cal-grid" id="wk-grid"></div>
+      <div class="small muted" style="margin-top:10px">Цветной квадрат — смена, цифра — на руки за день. Нажми на день, чтобы ввести пики.</div>
+    </div>
+    <div class="card" id="wk-sum"></div>
+    <div class="card" id="wk-cfg-card"></div>
   </div>
 
   <div class="screen" id="view-finance">
@@ -597,10 +643,19 @@ const SECTIONS={
       if(Number(a.value)>0){DB.settings.goal=Number(a.value);parts.push('цель: '+a.value);}
     }}
   }},
-  work:{title:'Работа',cell:'work',render:function(){},actions:{
+  work:{title:'Работа',cell:'work',render:function(){renderWork();},actions:{
     add_work:{label:'запись о работе',run:function(a,parts){
       if(!DB.work)DB.work=[];
-      DB.work.push({id:uid(),date:(a.date||iso(new Date())).slice(0,10),kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
+      const d=(a.date||iso(new Date())).slice(0,10);
+      if(a.start&&a.end){
+        const ops={};Object.keys(a.ops||{}).forEach(function(k){ops[k]=Number(a.ops[k])||0;});
+        const c=wkCalc({start:String(a.start).slice(0,5),end:String(a.end).slice(0,5),ops:ops});
+        const t0=String(a.start).slice(0,5),t1=String(a.end).slice(0,5);
+        DB.work.push({id:uid(),date:d,kind:'shift',typeId:wkGuessType(t0,t1),start:t0,end:t1,hours:c.hours,ops:ops,note:a.note||'',done:c.peaks>0,amount:+c.net.toFixed(2)});
+        parts.push('смена '+t0+'–'+t1);
+        return;
+      }
+      DB.work.push({id:uid(),date:d,kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
       parts.push('запись о работе');
     }}
   }},
@@ -1259,7 +1314,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='3.4';
+const APP_VERSION='3.6';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1672,6 +1727,268 @@ function aiDoActions(acts){
   });
   if(parts.length){DB._ver=(DB._ver||0)+1;save();renderAll();}
   return parts;
+}
+/* ==================== РАБОТА: КАЛЕНДАРЬ СМЕН ==================== */
+var wkY=null,wkM=null,wkDay=null,wkDraft=null;
+function wkCfg(){
+  const def={sal:1096.5,norm:12,peakBase:5,ndfl:13,types:[
+    {id:'cancel',nm:'Снятие отмен',k:0.6},
+    {id:'intake',nm:'Приёмка поставки',k:0.8},
+    {id:'returns',nm:'Приёмка возвратов',k:0.9},
+    {id:'refusal',nm:'Проведение отказов',k:1.1},
+    {id:'payment',nm:'Проведение оплат',k:1.1},
+    {id:'issue',nm:'Проведение выдачи',k:1.1},
+    {id:'repack',nm:'Репакинг',k:1.3}
+  ],shiftTypes:[
+    {id:'morning',nm:'Утро',start:'06:00',end:'14:00',c:'#FF9F0A'},
+    {id:'day',nm:'День',start:'09:00',end:'21:00',c:'#0A84FF'},
+    {id:'evening',nm:'Вечер',start:'15:00',end:'23:00',c:'#BF5AF2'},
+    {id:'night',nm:'Ночь',start:'21:00',end:'09:00',c:'#5E5CE6'}
+  ]};
+  const c=Object.assign({},def,DB.workCfg||{});
+  if(!c.types||!c.types.length)c.types=def.types;
+  if(!c.shiftTypes||!c.shiftTypes.length)c.shiftTypes=def.shiftTypes;
+  return c;
+}
+function wkType(id){
+  if(id==='custom')return {id:'custom',nm:'Своя',c:'#8E8E93'};
+  return wkCfg().shiftTypes.find(function(x){return x.id===id;})||null;
+}
+function wkGuessType(s,e){const t=wkCfg().shiftTypes.find(function(x){return x.start===s&&x.end===e;});return t?t.id:'custom';}
+function wkHex(h){h=String(h||'').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255];}
+function wkAlpha(h,a){const c=wkHex(h);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+function wkShade(h,f){const c=wkHex(h);return 'rgb('+Math.round(c[0]*f)+','+Math.round(c[1]*f)+','+Math.round(c[2]*f)+')';}
+function wkToHex(v){v=String(v||'').trim();if(v.charAt(0)==='#')return v;const m=v.match(/(\d+)[, ]+(\d+)[, ]+(\d+)/);if(!m)return '#0A84FF';const p=function(x){return (+x).toString(16).padStart(2,'0');};return '#'+p(m[1])+p(m[2])+p(m[3]);}
+function wkCellStyle(col,plan){
+  if(plan)return 'background:'+wkAlpha(col,.2)+';border:1.5px solid '+wkAlpha(col,.62)+';color:'+col+';box-shadow:none';
+  return 'background:linear-gradient(180deg,'+col+','+wkShade(col,.66)+');color:#fff;box-shadow:0 4px 12px '+wkAlpha(col,.35);
+}
+function wkShift(date){return (DB.work||[]).find(function(w){return w.date===date&&w.kind==='shift';});}
+function wkHours(s,e){
+  const p=function(v){const a=String(v||'').split(':');return (+a[0]||0)+(+a[1]||0)/60;};
+  let hh=p(e)-p(s);if(hh<=0)hh+=24;return Math.round(hh*100)/100;
+}
+function wkCalc(sh){
+  const c=wkCfg();const hours=wkHours(sh.start,sh.end);
+  let peaks=0,pay=0;
+  c.types.forEach(function(t){const n=(sh.ops&&sh.ops[t.id])||0;if(n){peaks+=n;pay+=n*c.peakBase*t.k;}});
+  const base=(c.sal||0)/(c.norm||1)*hours;
+  const gross=base+pay,ndfl=gross*(c.ndfl||13)/100;
+  return {hours:hours,peaks:peaks,pay:pay,base:base,gross:gross,ndfl:ndfl,net:gross-ndfl};
+}
+function wkShort(v){if(v>=10000)return Math.round(v/1000)+'к';if(v>=1000)return (v/1000).toFixed(1).replace('.',',')+'к';return String(Math.round(v));}
+function wkMoney(v){return fmtNum(+v.toFixed(2))+' ₽';}
+function renderWork(){
+  if(wkY===null){const n=new Date();wkY=n.getFullYear();wkM=n.getMonth();}
+  document.getElementById('wk-title').textContent=MON[wkM]+' '+wkY;
+  const first=new Date(wkY,wkM,1);
+  const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+  const key=wkY+'-'+String(wkM+1).padStart(2,'0');
+  let html='';['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].forEach(function(d){html+='<div class="cal-dow">'+d+'</div>';});
+  let shifts=0,mNet=0,mPeaks=0,p1=0,p2=0;
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const dd=iso(d);const inM=d.getMonth()===wkM;
+    const sh=wkShift(dd);
+    if(inM&&sh){
+      const cc=wkCalc(sh);shifts++;mNet+=cc.net;mPeaks+=cc.peaks;
+      if(+dd.slice(8)<=15)p1+=cc.net;else p2+=cc.net;
+      const stt=wkType(sh.typeId);
+      const col=stt?stt.c:'#0A84FF';
+      const plan=!sh.done&&cc.peaks===0;
+      html+='<div class="wk-cell'+(plan?' plan':'')+(dd===iso(new Date())?' today':'')+'" style="'+wkCellStyle(col,plan)+'" onclick="wkOpenDay(\''+dd+'\')">'
+        +'<div class="wd">'+d.getDate()+'</div><div class="wt">'+sh.start.slice(0,5)+'–'+sh.end.slice(0,5)+'</div><div class="wp">'+(plan?'···':wkShort(cc.net))+'</div></div>';
+    } else {
+      html+='<div class="wk-empty'+(inM?'':' out')+(dd===iso(new Date())?' today':'')+'"'+(inM?' onclick="wkOpenDay(\''+dd+'\')"':'')+'>'+d.getDate()+'</div>';
+    }
+  }
+  document.getElementById('wk-grid').innerHTML=html;
+  let fcNet=0;(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date&&w.date.startsWith(key))fcNet+=wkCalc(w).net;});
+  document.getElementById('wk-sum').innerHTML=
+    '<div class="wk-sum-grid">'
+    +'<div><div class="s">Смен</div><div class="v">'+shifts+'</div></div>'
+    +'<div><div class="s">Пиков</div><div class="v">'+mPeaks+'</div></div>'
+    +'<div><div class="s">На руки</div><div class="v">'+wkMoney(mNet)+'</div></div>'
+    +'</div>'
+    +'<div class="small muted" style="margin-top:10px;line-height:1.65">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплата за 1–15 — 25 числа: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>Выплата за 16–31 — 10 числа: <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>';
+  const c=wkCfg();
+  document.getElementById('wk-cfg-card').innerHTML=
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'
+    +'<div class="grow"><b>Калькулятор зарплаты</b><div class="small muted">Оклад за смену '+wkMoney(c.sal)+' · пик от '+c.peakBase.toFixed(2).replace('.',',')+' ₽ · НДФЛ '+c.ndfl+'%</div></div>'
+    +'<button class="chip" onclick="wkOpenCfg()">Настройки</button></div>';
+}
+function wkNav(d){wkM+=d;if(wkM<0){wkM=11;wkY--;}if(wkM>11){wkM=0;wkY++;}renderWork();}
+function wkOpenDay(dd){
+  wkDay=dd;
+  const sh=wkShift(dd);
+  wkDraft=sh?{id:sh.id,start:sh.start,end:sh.end,ops:Object.assign({},sh.ops),typeId:sh.typeId||wkGuessType(sh.start,sh.end),done:!!sh.done}:{id:null,start:'09:00',end:'21:00',ops:{},typeId:'day',done:false};
+  wkRenderSheet();
+}
+function wkTypeChips(){
+  const c=wkCfg();
+  return c.shiftTypes.map(function(t){return '<button class="chip'+(wkDraft.typeId===t.id?' on':'')+'" onclick="wkTypePick(\''+t.id+'\')"><span class="wk-dot" style="background:'+t.c+'"></span>'+h(t.nm)+'</button>';}).join('')
+    +'<button class="chip'+(wkDraft.typeId==='custom'?' on':'')+'" onclick="wkTypePick(\'custom\')">Своя</button>';
+}
+function wkTypePick(id){
+  wkDraft.typeId=id;
+  const t=wkType(id);
+  if(t&&t.id!=='custom'){wkDraft.start=t.start;wkDraft.end=t.end;}
+  const chips=document.getElementById('sd-types');if(chips)chips.innerHTML=wkTypeChips();
+  const s=document.getElementById('sd-start'),e=document.getElementById('sd-end');
+  if(s)s.value=wkDraft.start;if(e)e.value=wkDraft.end;
+  const he=document.getElementById('sd-hours');if(he)he.textContent=wkHours(wkDraft.start,wkDraft.end)+' ч';
+  const st=wkType(wkDraft.typeId);
+  document.querySelectorAll('#sheet .btn.btn-block').forEach(function(b){if(b.getAttribute('onclick')==='wkSaveDay()')b.style.background=st?st.c:'var(--blue)';});
+  wkRenderCalc();
+}
+function wkSetDone(v){wkDraft.done=v;wkRenderDone();wkRenderCalc();}
+function wkRenderDone(){
+  const seg=document.getElementById('sd-done');if(!seg)return;
+  seg.dataset.v=wkDraft.done?'done':'plan';
+  const b=seg.querySelectorAll('button');
+  if(b[0])b[0].classList.toggle('on',!wkDraft.done);
+  if(b[1])b[1].classList.toggle('on',wkDraft.done);
+}
+function wkRenderSheet(){
+  const st=wkType(wkDraft.typeId);
+  const col=st?st.c:'#0A84FF';
+  let html=sheetHead(fmtDateFull(wkDay),'Сохранить','wkSaveDay()')
+    +'<div class="field"><label>Тип смены</label><div class="wk-typechips" id="sd-types">'+wkTypeChips()+'</div></div>'
+    +'<div class="wk-timerow"><input type="time" class="wk-time" id="sd-start" value="'+wkDraft.start+'" onchange="wkTimeCh()"><span>—</span><input type="time" class="wk-time" id="sd-end" value="'+wkDraft.end+'" onchange="wkTimeCh()"></div>'
+    +'<div class="small muted" style="margin:0 0 8px">Смена: <b id="sd-hours" style="color:var(--text)">'+wkHours(wkDraft.start,wkDraft.end)+' ч</b></div>'
+    +'<div class="wk-done" id="sd-done" data-v="'+(wkDraft.done?'done':'plan')+'"><button onclick="wkSetDone(false)">План</button><button onclick="wkSetDone(true)">Отработано</button></div>'
+    +'<div class="field" style="margin-bottom:2px"><label>Пики за смену</label><div id="sd-ops"></div></div>'
+    +'<div class="wk-calc" id="sd-calc"></div>'
+    +'<button class="btn btn-block" style="background:'+col+';color:#fff;margin-top:12px" onclick="wkSaveDay()">💾 Сохранить этот день</button>'
+    +(wkDraft.id?'<button class="btn btn-block" style="margin-top:8px;color:var(--red)" onclick="wkDelDay()">Удалить смену</button>':'');
+  openSheet(html);
+  wkRenderDone();wkRenderOps();wkRenderCalc();
+}
+function wkRenderOps(){
+  const el=document.getElementById('sd-ops');if(!el)return;
+  const c=wkCfg();
+  el.innerHTML=c.types.map(function(t){
+    const n=wkDraft.ops[t.id]||0;
+    return '<div class="wk-op"><div class="grow"><b>'+h(t.nm)+'</b><div class="small muted">×'+t.k+' · '+(c.peakBase*t.k).toFixed(2).replace('.',',')+' ₽ за пик</div></div>'
+      +'<div class="wk-stepper"><button class="wk-step" onclick="wkOp(\''+t.id+'\',-1)" aria-label="Меньше">−</button><span class="wk-ov" id="ov-'+t.id+'" onclick="wkEditOp(\''+t.id+'\')">'+n+'</span><button class="wk-step" onclick="wkOp(\''+t.id+'\',1)" aria-label="Больше">+</button></div></div>';
+  }).join('');
+}
+function wkOp(id,d){
+  wkDraft.ops[id]=Math.max(0,(wkDraft.ops[id]||0)+d);
+  const el=document.getElementById('ov-'+id);if(el)el.textContent=wkDraft.ops[id];
+  if(wkDraft.ops[id]>0&&!wkDraft.done){wkDraft.done=true;wkRenderDone();}
+  wkRenderCalc();
+}
+function wkEditOp(id){
+  const span=document.getElementById('ov-'+id);if(!span)return;
+  const inp=document.createElement('input');inp.type='number';inp.min='0';inp.value=wkDraft.ops[id]||0;
+  inp.className='wk-ov-inp';
+  span.replaceWith(inp);inp.focus();inp.select();
+  const done=function(){
+    if(inp.dataset.cancel==='1'){wkRenderOps();wkRenderCalc();return;}
+    wkDraft.ops[id]=Math.max(0,Math.round(+inp.value||0));
+    wkRenderOps();wkRenderCalc();
+  };
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();inp.blur();}
+    if(e.key==='Escape'){inp.dataset.cancel='1';inp.blur();}
+  });
+}
+function wkTimeCh(){
+  wkDraft.start=document.getElementById('sd-start').value||'09:00';
+  wkDraft.end=document.getElementById('sd-end').value||'21:00';
+  const he=document.getElementById('sd-hours');
+  if(he)he.textContent=wkHours(wkDraft.start,wkDraft.end)+' ч';
+  wkRenderCalc();
+}
+function wkRenderCalc(){
+  const el=document.getElementById('sd-calc');if(!el)return;
+  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops});
+  el.innerHTML='<div class="row"><span>Всего пиков</span><b>'+cc.peaks+' шт.</b></div>'
+    +'<div class="row"><span>Пики заработано</span><b>'+wkMoney(cc.pay)+'</b></div>'
+    +'<div class="row"><span>Оклад за день</span><b>'+wkMoney(cc.base)+'</b></div>'
+    +'<div class="row"><span>НДФЛ '+(wkCfg().ndfl||13)+'%</span><b style="color:var(--red)">−'+wkMoney(cc.ndfl)+'</b></div>'
+    +'<div class="row total"><span>На руки за день</span><b style="color:var(--green)">'+wkMoney(cc.net)+'</b></div>';
+}
+function wkSaveDay(){
+  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops});
+  const done=wkDraft.done||cc.peaks>0;
+  const sh={id:wkDraft.id||uid(),date:wkDay,kind:'shift',typeId:wkDraft.typeId||'custom',start:wkDraft.start,end:wkDraft.end,hours:cc.hours,ops:wkDraft.ops,note:'',done:done,amount:+cc.net.toFixed(2)};
+  const i=(DB.work||[]).findIndex(function(w){return w.id===wkDraft.id;});
+  if(i>=0)DB.work[i]=sh;else{if(!DB.work)DB.work=[];DB.work.push(sh);}
+  save();closeSheets();renderWork();
+  toast('Сохранено: '+wkMoney(cc.net)+' на руки');
+}
+function wkDelDay(){
+  if(!wkDraft.id){closeSheets();return;}
+  DB.work=(DB.work||[]).filter(function(w){return w.id!==wkDraft.id;});
+  save();closeSheets();renderWork();
+  toast('Смена удалена');
+}
+function wkOpenCfg(){
+  const c=wkCfg();
+  let html=sheetHead('Калькулятор зарплаты','Сохранить','wkSaveCfg()')
+    +'<div class="field"><label>Оклад за смену, ₽</label><input type="number" step="0.01" class="wk-in" style="width:100%" id="pc-sal" value="'+c.sal+'"></div>'
+    +'<div class="field"><label>Длина смены, ч (оклад считается за эту длину)</label><input type="number" step="0.5" class="wk-in" style="width:100%" id="pc-norm" value="'+c.norm+'"></div>'
+    +'<div class="field"><label>Базовая ставка пика, ₽</label><input type="number" step="0.01" class="wk-in" style="width:100%" id="pc-base" value="'+c.peakBase+'"></div>'
+    +'<div class="field"><label>НДФЛ, %</label><input type="number" class="wk-in" style="width:100%" id="pc-ndfl" value="'+c.ndfl+'"></div>'
+    +'<div class="field"><label>Типы смен</label><div id="pc-stypes">'+c.shiftTypes.map(function(t,i){return '<div class="wk-op"><input class="wk-in" style="flex:1" id="st-nm'+i+'" value="'+h(t.nm)+'"><input type="time" class="wk-in" style="width:96px;flex:none" id="st-s'+i+'" value="'+t.start+'"><input type="time" class="wk-in" style="width:96px;flex:none" id="st-e'+i+'" value="'+t.end+'"><button class="wk-st-dot" id="st-c'+i+'" style="background:'+t.c+'" onclick="wkCycleColor('+i+')" aria-label="Цвет смены"></button><button class="wk-del" onclick="wkDelStype('+i+')" aria-label="Удалить">✕</button></div>';}).join('')+'<button class="btn btn-mini" style="margin-top:8px" onclick="wkAddStype()">+ Добавить тип смены</button></div></div>'
+    +'<div class="field"><label>Типы пиков и коэффициенты</label><div id="pc-types">'+c.types.map(function(t,i){return '<div class="wk-op"><input class="wk-in" style="flex:1" id="pt-nm'+i+'" value="'+h(t.nm)+'"><input type="number" step="0.1" class="wk-in k" id="pt-k'+i+'" value="'+t.k+'"><button class="wk-del" onclick="wkDelType('+i+')" aria-label="Удалить">✕</button></div>';}).join('')+'<button class="btn btn-mini" style="margin-top:8px" onclick="wkAddType()">+ Добавить тип пика</button></div></div>'
+    +'<div class="small muted" style="line-height:1.55">Цена пика = базовая ставка × коэффициент.<br>Оклад за день = оклад за смену ÷ длина смены × часы смены.<br>НДФЛ удерживается с оклада и пиков.</div>'
+    +'<button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkSaveCfg()">💾 Сохранить настройки</button>';
+  openSheet(html);
+}
+function wkCollectCfg(){
+  const c=wkCfg();
+  const num=function(id,d){const e=document.getElementById(id);if(!e)return d;const v=parseFloat(String(e.value).replace(',','.'));return isNaN(v)?d:v;};
+  const out={sal:num('pc-sal',c.sal),norm:num('pc-norm',c.norm),peakBase:num('pc-base',c.peakBase),ndfl:num('pc-ndfl',c.ndfl),types:[]};
+  c.types.forEach(function(t,i){
+    const nm=document.getElementById('pt-nm'+i);
+    out.types.push({id:t.id,nm:nm?(nm.value||t.nm):t.nm,k:num('pt-k'+i,t.k)});
+  });
+  out.shiftTypes=c.shiftTypes.map(function(t,i){
+    const nm=document.getElementById('st-nm'+i),ss=document.getElementById('st-s'+i),ee=document.getElementById('st-e'+i),cd=document.getElementById('st-c'+i);
+    return {id:t.id,nm:nm?(nm.value||t.nm):t.nm,start:ss?ss.value||t.start:t.start,end:ee?ee.value||t.end:t.end,c:cd?wkToHex(cd.style.backgroundColor):t.c};
+  });
+  return out;
+}
+function wkSaveCfg(){
+  DB.workCfg=wkCollectCfg();
+  save();closeSheets();renderWork();
+  toast('Настройки зарплаты сохранены');
+}
+function wkAddType(){
+  const t=wkCollectCfg();
+  t.types.push({id:'t'+Date.now().toString(36),nm:'Новый тип',k:1});
+  DB.workCfg=t;save();
+  wkOpenCfg();
+}
+function wkDelType(i){
+  const t=wkCollectCfg();
+  t.types.splice(i,1);
+  DB.workCfg=t;save();
+  wkOpenCfg();
+}
+var WK_PAL=['#FF9F0A','#0A84FF','#BF5AF2','#5E5CE6','#30D158','#64D2FF','#FF375F','#FF453A'];
+function wkCycleColor(i){
+  const btn=document.getElementById('st-c'+i);if(!btn)return;
+  const cur=wkToHex(btn.style.backgroundColor);
+  let j=WK_PAL.findIndex(function(x){return x.toLowerCase()===cur.toLowerCase();});
+  if(j<0)j=0;
+  btn.style.backgroundColor=WK_PAL[(j+1)%WK_PAL.length];
+}
+function wkAddStype(){
+  const c=wkCollectCfg();
+  c.shiftTypes.push({id:'s'+Date.now().toString(36),nm:'Смена',start:'09:00',end:'21:00',c:WK_PAL[c.shiftTypes.length%WK_PAL.length]});
+  DB.workCfg=c;save();
+  wkOpenCfg();
+}
+function wkDelStype(i){
+  const c=wkCollectCfg();
+  if(c.shiftTypes.length<=1){return;}
+  c.shiftTypes.splice(i,1);
+  DB.workCfg=c;save();
+  wkOpenCfg();
 }
 /* ==================== СЕРВЕР ==================== */
 function srvCfg(){
