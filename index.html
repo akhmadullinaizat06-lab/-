@@ -174,8 +174,9 @@ html[data-theme="light"]{
 .ai-trash{width:36px;height:36px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ai-trash svg{width:17px;height:17px;fill:currentColor}
 .ai-trash.warn{color:var(--red);border-color:var(--red)}
-.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:14px 12px 8px;-webkit-overflow-scrolling:touch}
-.ai-msg{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0;animation:aiIn .22s ease both}
+.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 12px 8px;-webkit-overflow-scrolling:touch}
+.ai-chat::before{content:'';margin-top:auto;flex:none;height:0}
+.ai-msg{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0;flex:none;animation:aiIn .22s ease both}
 .ai-msg.me{align-items:flex-end}
 @keyframes aiIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ai-row{display:flex;align-items:flex-end;gap:7px;max-width:100%}
@@ -216,16 +217,29 @@ html[data-theme="light"]{
 .ai-preview img{width:54px;height:54px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
 .ai-prev-x{width:28px;height:28px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:13px;flex:none}
 .ai-srv{flex:none;margin:0 12px 6px;font-size:12.5px;font-weight:600;color:var(--orange);background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.35);border-radius:12px;padding:8px 12px;text-align:center;cursor:pointer}
-.ai-compose{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
-.ai-plus,.ai-send{width:42px;height:42px;border-radius:21px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.ai-plus{background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:19px}
+.ai-compose{flex:none;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+.ai-plus,.ai-send{width:38px;height:38px;border-radius:19px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ai-plus{background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:18px}
 .ai-send{background:var(--blue);border:none;color:#fff;opacity:.4;transition:opacity .2s,transform .12s}
 .ai-send.ready{opacity:1}
+.ai-send.stop{background:var(--red)}
 .ai-send svg{width:19px;height:19px;fill:#fff;margin-left:2px}
-.ai-in-wrap{flex:1;display:flex;align-items:flex-end;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:21px;padding:5px 5px 5px 15px}
-.ai-in{flex:1;min-height:32px;max-height:120px;background:none;border:none;padding:8px 0;color:var(--text);font-size:15px;resize:none;font-family:inherit;line-height:1.35;outline:none}
+.ai-commands{flex:none;margin:0 12px 6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;max-height:200px;overflow-y:auto;padding:4px;box-shadow:var(--shadow)}
+.ai-cmd{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:10px 12px;border-radius:13px;cursor:pointer;font-size:14px;font-family:inherit}
+.ai-cmd b{color:var(--blue);font-weight:700;flex:none;font-size:13.5px}
+.ai-cmd span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-cmd:active{background:var(--surface2)}
+.ai-bar{flex:1;display:flex;align-items:flex-end;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:4px 5px 4px 6px;box-shadow:inset 0 .5px rgba(255,255,255,.14)}
+.ai-in{flex:1;min-height:34px;max-height:120px;background:none;border:none;padding:8px 0;color:var(--text);font-size:15px;resize:none;font-family:inherit;line-height:1.35;outline:none}
 .ai-in::placeholder{color:var(--muted)}
 .ai-plus:active,.ai-send:active,.ai-prev-x:active{transform:scale(.94)}
+.ai-down{position:absolute;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px) + 58px);width:38px;height:38px;border-radius:19px;background:var(--glass-top);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:.5px solid var(--glass-line);box-shadow:var(--shadow);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5}
+.ai-down svg{width:18px;height:18px;fill:var(--text)}
+.ai-day{align-self:center;flex:none;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:10px;padding:4px 10px;margin:10px 0 2px;animation:aiIn .25s ease}
+.ai-img-lost{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--surface2);border-radius:10px;padding:6px 10px;margin:2px 0 4px}
+.ai-bub code{font-family:ui-monospace,Menlo,'SF Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.09);padding:2px 6px;border-radius:6px}
+.ai-status i.pulse{animation:aiPulse 1s ease-in-out infinite}
+@keyframes aiPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
 #ai-file{display:none}
 .soon{padding:64px 24px 0;text-align:center}
 .soon-ico{width:72px;height:72px;margin:0 auto 16px;border-radius:24px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
@@ -371,17 +385,19 @@ html[data-theme="light"]{
       <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
     </div>
     <div class="ai-chat" id="ai-list"></div>
+    <button class="ai-down" id="ai-down" onclick="aiScrollDown()" aria-label="Вниз" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 16l-6-6h12z"></path></svg></button>
     <div class="ai-srv" id="ai-srv" style="display:none" onclick="showView('settings')">Сервер не настроен — нажми, чтобы настроить</div>
     <div class="ai-preview" id="ai-preview" style="display:none">
       <img id="ai-preview-img" alt="">
       <button class="ai-prev-x" onclick="aiClearImg()" aria-label="Убрать фото">✕</button>
     </div>
+    <div class="ai-commands" id="ai-commands" style="display:none"></div>
     <div class="ai-compose">
-      <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
       <input type="file" id="ai-file" accept="image/*" onchange="aiFileChosen(this)">
-      <div class="ai-in-wrap">
-        <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)" oninput="aiGrow(this);aiDraftSave()"></textarea>
-        <button class="ai-send" id="ai-send" onclick="aiSend()" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 4l-1.4 1.4L16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z"></path></svg></button>
+      <div class="ai-bar">
+        <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
+        <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)" oninput="aiGrow(this);aiDraftSave();aiCommandsShow()" onpaste="aiPaste(event)"></textarea>
+        <button class="ai-send" id="ai-send" onclick="aiSendBtn()" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 4l-1.4 1.4L16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z"></path></svg></button>
       </div>
     </div>
   </div>
@@ -1243,7 +1259,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1282,14 +1298,23 @@ function checkUpdates(){
 /* ==================== АССИСТЕНТ ==================== */
 const AIKEY='workoutTracker.chat';
 let aiMsgs=[];
-try{aiMsgs=JSON.parse(localStorage.getItem(AIKEY)||'[]');}catch(e){aiMsgs=[];}
+try{aiMsgs=JSON.parse(localStorage.getItem(AIKEY)||'[]')||[];}catch(e){aiMsgs=[];}
+aiMsgs=aiMsgs.filter(function(m){return m&&!m.pending;});
 let aiImg=null;
 let lastSend=null;
 let aiDraftLoaded=false;
-function aiSave(){try{localStorage.setItem(AIKEY,JSON.stringify(aiMsgs.slice(-60)));}catch(e){}}
+let aiCtl=null;
+function aiSave(){
+  try{
+    const keepImg=4;
+    const arr=aiMsgs.slice(-60).map(function(m,i,all){return (m.img&&(all.length-i)>keepImg)?Object.assign({},m,{img:'lost'}):m;});
+    localStorage.setItem(AIKEY,JSON.stringify(arr));
+  }catch(e){}
+}
 function aiFmt(s){
   let t=h(s);
   t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
   t=t.replace(/(^|\n)[ \t]*[-•][ \t]+/g,'$1· ');
   return t;
 }
@@ -1301,8 +1326,18 @@ function aiTime(ts){
 }
 function aiInputSync(){
   const sb=document.getElementById('ai-send');
+  if(!sb)return;
   const box=document.getElementById('ai-input');
-  if(sb)sb.classList.toggle('ready',!!((box&&box.value.trim())||aiImg));
+  if(aiMsgs.some(function(m){return m.pending;})){
+    sb.classList.add('stop');sb.classList.add('ready');
+    sb.innerHTML='<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>';
+    sb.setAttribute('aria-label','Остановить');
+    return;
+  }
+  sb.classList.remove('stop');
+  sb.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4l-1.4 1.4L16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z"></path></svg>';
+  sb.setAttribute('aria-label','Отправить');
+  sb.classList.toggle('ready',!!((box&&box.value.trim())||aiImg));
 }
 function aiStatusSync(){
   const st=document.getElementById('ai-status');
@@ -1312,9 +1347,10 @@ function aiStatusSync(){
   if(st){st.classList.toggle('off',!ok);st.innerHTML='<i></i>'+(ok?'готов помочь':'сервер не настроен');}
   if(srv)srv.style.display=ok?'none':'block';
 }
+var aiDraftT=0;
 function aiDraftSave(){
-  const box=document.getElementById('ai-input');
-  try{localStorage.setItem('aiDraft',box?box.value:'');}catch(e){}
+  if(aiDraftT)clearTimeout(aiDraftT);
+  aiDraftT=setTimeout(function(){aiDraftT=0;const box=document.getElementById('ai-input');try{localStorage.setItem('aiDraft',box?box.value:'');}catch(e){}},300);
   aiInputSync();
 }
 function aiDraftLoad(){
@@ -1330,9 +1366,26 @@ function aiCopy(i){
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(m.text).then(done).catch(done);}else{done();}}catch(e){done();}
 }
 function aiCopyBind(el){
-  el.querySelectorAll('.ai-bub[data-copy]').forEach(function(b){b.addEventListener('click',function(){aiCopy(+b.dataset.copy);});});
+  el.querySelectorAll('.ai-bub[data-copy]:not([data-cb])').forEach(function(b){b.dataset.cb='1';b.addEventListener('click',function(){aiCopy(+b.dataset.copy);});});
+}
+function aiCancel(){
+  aiCtl=null;
+  if(!aiMsgs.some(function(m){return m.pending;}))return;
+  aiMsgs=aiMsgs.filter(function(m){return !m.pending;});
+  aiSave();
+  renderAssistant();
+  toast('Запрос отменён');
+}
+function aiSendBtn(){
+  if(aiMsgs.some(function(m){return m.pending;})){
+    if(aiCtl){try{aiCtl.abort('cancel');}catch(e){}}
+    aiCancel();
+    return;
+  }
+  aiSend();
 }
 function aiSubmit(text,img){
+  aiCommandsHide();
   aiMsgs.push({role:'user',text:text,img:img||null,ts:Date.now()});
   aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
   lastSend={text:text,img:img||null};
@@ -1345,16 +1398,28 @@ function aiSubmit(text,img){
   aiInputSync();
   renderAssistant();
   const c=srvCfg();
-  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',text:text,image:img||'',history:aiHistory()})})
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  aiCtl=ctl;
+  if(ctl)setTimeout(function(){try{ctl.abort('timeout');}catch(e){}},30000);
+  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',text:text,image:img||'',history:aiHistory()}),signal:ctl?ctl.signal:undefined})
     .then(r=>r.json()).then(j=>{
-      aiMsgs.pop();
+      if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
       if(j.status!=='ok'){aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка'),err:true,ts:Date.now()});aiSave();renderAssistant();return;}
       const parts=aiDoActions(j.actions||[]);
       aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts,ts:Date.now()});
       aiSave();renderAssistant();
       if(parts.length)toast('Записано: '+parts.join(', '));
     })
-    .catch(function(){aiMsgs.pop();aiMsgs.push({role:'ai',text:'Сервер недоступен',err:true,ts:Date.now()});aiSave();renderAssistant();});
+    .catch(function(e){
+      if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
+      const offline=(navigator.onLine===false);
+      if(e&&(e.name==='AbortError'||e.reason)){
+        if(e.reason==='timeout')aiMsgs.push({role:'ai',text:'Сервер не ответил за 30 секунд. Проверь сервер и попробуй ещё раз.',err:true,ts:Date.now()});
+        aiSave();renderAssistant();return;
+      }
+      aiMsgs.push({role:'ai',text:offline?'Нет подключения к сети':'Сервер недоступен',err:true,ts:Date.now()});
+      aiSave();renderAssistant();
+    });
 }
 function aiSend(){
   const box=document.getElementById('ai-input');
@@ -1362,6 +1427,7 @@ function aiSend(){
   const img=aiImg;
   if(!text&&!img){toast('Напиши сообщение или добавь фото');return;}
   if(aiMsgs.some(m=>m.pending))return;
+  if(navigator.onLine===false){toast('Нет подключения к сети');return;}
   const c=srvCfg();
   if(!c.url||!c.sec){toast('Сначала настрой сервер в Настройках');return;}
   aiSubmit(text,img);
@@ -1372,8 +1438,91 @@ function aiRetry(){
   aiSave();renderAssistant();
   aiSubmit(lastSend.text,lastSend.img);
 }
+function aiDayLabel(ts){
+  const d=new Date(ts),now=new Date();
+  const s=d.toDateString();
+  if(s===now.toDateString())return 'Сегодня';
+  const y=new Date(now);y.setDate(y.getDate()-1);
+  if(s===y.toDateString())return 'Вчера';
+  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+}
+var aiScrollBound=false;
+function aiScrollSync(){
+  const el=document.getElementById('ai-list');if(!el)return;
+  const dn=document.getElementById('ai-down');
+  if(!aiScrollBound){aiScrollBound=true;el.addEventListener('scroll',aiScrollSync,{passive:true});}
+  if(dn)dn.style.display=(el.scrollHeight-el.scrollTop-el.clientHeight>140)?'flex':'none';
+}
+function aiScrollDown(){
+  const el=document.getElementById('ai-list');if(!el)return;
+  el.scrollTo({top:el.scrollHeight,behavior:'smooth'});
+}
+function aiMsgHTML(m,idx){
+  const AvaSvg='<svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg>';
+  const prev=idx>0?aiMsgs[idx-1]:null;
+  let day='';
+  if(m.ts&&(!prev||!prev.ts||aiDayLabel(m.ts)!==aiDayLabel(prev.ts)))day='<div class="ai-day">'+aiDayLabel(m.ts)+'</div>';
+  if(m.pending)return day+'<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div></div></div>';
+  let body='';
+  if(m.img==='lost')body+='<div class="ai-img-lost">Фото не сохранено в истории</div>';
+  else if(m.img)body+='<img class="ai-img" src="'+m.img+'">';
+  if(m.text)body+=aiFmt(m.text);
+  if(m.parts&&m.parts.length)body+='<div class="ai-parts">'+m.parts.map(function(p){return '<span class="ai-part"><svg class="ok" viewBox="0 0 24 24"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"></path></svg>'+h(p)+'</span>';}).join('')+'</div>';
+  if(m.err)body+='<button class="ai-err-btn" onclick="aiRetry()">Повторить</button>';
+  const isMe=m.role==='user';
+  const bub='<div class="ai-bub'+(m.err?' ai-err':'')+'"'+(isMe?'':' data-copy="'+idx+'" title="Нажми, чтобы скопировать"')+'>'+body+'</div>';
+  const meta=m.ts?'<div class="ai-meta">'+aiTime(m.ts)+'</div>':'';
+  if(isMe)return day+'<div class="ai-msg me">'+bub+meta+'</div>';
+  return day+'<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col">'+bub+meta+'</div></div></div>';
+}
+function aiCommandsBind(){
+  if(aiCmdBound)return;aiCmdBound=true;
+  const el=document.getElementById('ai-commands');
+  if(el)el.addEventListener('mousedown',function(e){
+    const b=e.target.closest('.ai-cmd');
+    if(b){e.preventDefault();aiCommandsRun(+b.dataset.i);}
+  });
+}
+function aiCommandsVisible(){
+  const el=document.getElementById('ai-commands');
+  return !!(el&&el.style.display==='block'&&el.querySelector('.ai-cmd'));
+}
+function aiCommandsShow(){
+  const el=document.getElementById('ai-commands');if(!el)return;
+  const box=document.getElementById('ai-input');
+  const v=(box?box.value:'');
+  if(v.length<1||v.charAt(0)!=='/'||v.length>40){aiCommandsHide();return;}
+  const q=v.slice(1).toLowerCase();
+  const items=q?AI_CMDS.filter(function(x){return x.c.slice(1).toLowerCase().indexOf(q)===0;}):AI_CMDS;
+  const show=items.length?items:AI_CMDS;
+  if(el.dataset.q===v)return;
+  el.dataset.q=v;
+  el.innerHTML=show.map(function(x){return '<button class="ai-cmd" data-i="'+AI_CMDS.indexOf(x)+'"><b>'+h(x.c)+'</b><span>'+h(x.h)+'</span></button>';}).join('');
+  el.style.display='block';
+}
+function aiCommandsHide(){
+  const el=document.getElementById('ai-commands');
+  if(el){el.style.display='none';el.dataset.q='';}
+}
+function aiCommandsRun(i){
+  const x=AI_CMDS[i];if(!x)return;
+  aiCommandsHide();
+  if(x.cmd==='clear'){aiClearChat();return;}
+  const box=document.getElementById('ai-input');
+  if(box){box.value=x.t;aiGrow(box);aiInputSync();box.focus();}
+}
+var AI_CMDS=[
+  {c:'/тренировка',t:'Запиши тренировку: ',h:'вид, длительность'},
+  {c:'/смена',t:'Запиши смену: с ',h:'время, операций'},
+  {c:'/доход',t:'Сколько я заработал за ',h:'неделю/месяц?'},
+  {c:'/факт',t:'Запомни: ',h:'важный факт о тебе'},
+  {c:'/чтоумеешь',t:'Что ты умеешь?',h:'обзор возможностей'},
+  {c:'/очистить',cmd:'clear',h:'стереть историю чата'}
+];
+var aiCmdBound=false;
 function renderAssistant(){
   const el=document.getElementById('ai-list');if(!el)return;
+  aiCommandsBind();
   aiDraftLoad();
   const tc=document.getElementById('ai-clear');
   if(tc)tc.style.display=aiMsgs.length?'flex':'none';
@@ -1383,7 +1532,7 @@ function renderAssistant(){
     el.innerHTML='<div class="ai-hello">'
       +'<div class="ai-hello-ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg></div>'
       +'<h3>'+greet+'!</h3>'
-      +'<p class="small muted">Я ассистент «Тренировок». Записываю данные в нужные разделы, считаю доходы и помню факты. Пиши текстом или пришли фото.</p>'
+      +'<p class="small muted">Я ассистент «Тренировок». Записываю данные в нужные разделы, считаю доходы и помню факты. Пиши текстом или пришли фото. Напиши «/» — покажу быстрые команды.</p>'
       +'<div class="ai-skills">'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>Тренировки</div>'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg>Смены</div>'
@@ -1396,27 +1545,38 @@ function renderAssistant(){
       +'<button onclick="aiChip(\'Сколько я заработал за этот месяц?\')">Сколько я заработал?</button>'
       +'<button onclick="aiChip(\'Запомни: у меня обычно две смены в неделю\')">Запомни факт</button>'
       +'</div>';
-    aiStatusSync();aiInputSync();
+    el.dataset.m='0';
+    aiScrollSync();aiStatusSync();aiInputSync();
     return;
   }
   const nearBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-60;
-  const AvaSvg='<svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg>';
-  el.innerHTML=aiMsgs.map(function(m,idx){
-    if(m.pending)return '<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div></div></div>';
-    let body='';
-    if(m.img)body+='<img class="ai-img" src="'+m.img+'">';
-    if(m.text)body+=aiFmt(m.text);
-    if(m.parts&&m.parts.length)body+='<div class="ai-parts">'+m.parts.map(function(p){return '<span class="ai-part"><svg class="ok" viewBox="0 0 24 24"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.5-1.5z"></path></svg>'+h(p)+'</span>';}).join('')+'</div>';
-    if(m.err)body+='<button class="ai-err-btn" onclick="aiRetry()">Повторить</button>';
-    const isMe=m.role==='user';
-    const bub='<div class="ai-bub'+(m.err?' ai-err':'')+'"'+(isMe?'':' data-copy="'+idx+'" title="Нажми, чтобы скопировать"')+'>'+body+'</div>';
-    const meta=m.ts?'<div class="ai-meta">'+aiTime(m.ts)+'</div>':'';
-    if(isMe)return '<div class="ai-msg me">'+bub+meta+'</div>';
-    return '<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col">'+bub+meta+'</div></div></div>';
-  }).join('');
-  aiCopyBind(el);
-  if(nearBottom)el.scrollTop=el.scrollHeight;
+  const n=aiMsgs.length, prev=+el.dataset.m||0;
+  if(prev>0&&n===prev+1){
+    el.insertAdjacentHTML('beforeend',aiMsgHTML(aiMsgs[n-1],n-1));
+    el.dataset.m=String(n);
+    aiCopyBind(el);
+  }else if(prev>0&&n===prev){
+    const last=el.querySelector('.ai-msg:last-of-type');
+    if(last){
+      const tmp=document.createElement('div');tmp.innerHTML=aiMsgHTML(aiMsgs[n-1],n-1);
+      const rep=tmp.firstElementChild;
+      if(rep){last.replaceWith(rep);el.dataset.m=String(n);aiCopyBind(el);}
+      else{el.innerHTML=aiMsgs.map(aiMsgHTML).join('');el.dataset.m=String(n);aiCopyBind(el);}
+    }else{
+      el.innerHTML=aiMsgs.map(aiMsgHTML).join('');el.dataset.m=String(n);aiCopyBind(el);
+    }
+  }else{
+    el.innerHTML=aiMsgs.map(aiMsgHTML).join('');
+    el.dataset.m=String(n);
+    aiCopyBind(el);
+  }
+  if(nearBottom)el.scrollTo({top:el.scrollHeight,behavior:'smooth'});
+  aiScrollSync();
   aiStatusSync();aiInputSync();
+  if(aiMsgs.some(function(m){return m.pending;})){
+    const st=document.getElementById('ai-status');
+    if(st)st.innerHTML='<i class="pulse"></i>печатает…';
+  }
 }
 function aiPickFile(){const f=document.getElementById('ai-file');if(f)f.click();}
 function aiClearImg(){
@@ -1424,27 +1584,54 @@ function aiClearImg(){
   const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
   aiInputSync();
 }
-function aiFileChosen(inp){
-  const f=inp.files&&inp.files[0];inp.value='';
+function aiLoadImg(f){
   if(!f)return;
   const r=new FileReader();
-  r.onload=function(){const im=new Image();im.onload=function(){
-    const max=1000;let w=im.width,hh=im.height;
-    if(w>max){hh=Math.round(hh*max/w);w=max;}
-    if(hh>max){w=Math.round(w*max/hh);hh=max;}
-    const c=document.createElement('canvas');c.width=w;c.height=hh;
-    c.getContext('2d').drawImage(im,0,0,w,hh);
-    aiImg=c.toDataURL('image/jpeg',0.85);
-    const pv=document.getElementById('ai-preview-img');
-    if(pv)pv.src=aiImg;
-    const pb=document.getElementById('ai-preview');
-    if(pb)pb.style.display='flex';
-    const box=document.getElementById('ai-input');if(box)box.focus();
-  };im.src=r.result;};
+  r.onload=function(){
+    const im=new Image();
+    im.onload=function(){
+      const max=1000;let w=im.width,hh=im.height;
+      if(w>max){hh=Math.round(hh*max/w);w=max;}
+      if(hh>max){w=Math.round(w*max/hh);hh=max;}
+      const c=document.createElement('canvas');c.width=w;c.height=hh;
+      c.getContext('2d').drawImage(im,0,0,w,hh);
+      aiImg=c.toDataURL('image/jpeg',0.85);
+      const pv=document.getElementById('ai-preview-img');
+      if(pv)pv.src=aiImg;
+      const pb=document.getElementById('ai-preview');
+      if(pb)pb.style.display='flex';
+      const box=document.getElementById('ai-input');if(box)box.focus();
+      aiInputSync();
+    };
+    im.src=r.result;
+  };
   r.readAsDataURL(f);
 }
+function aiFileChosen(inp){const f=inp.files&&inp.files[0];inp.value='';aiLoadImg(f);}
+function aiPaste(e){
+  try{
+    const items=(e.clipboardData&&e.clipboardData.items)||[];
+    for(let i=0;i<items.length;i++){
+      if(items[i].type&&items[i].type.indexOf('image/')===0){
+        e.preventDefault();
+        aiLoadImg(items[i].getAsFile());
+        return;
+      }
+    }
+  }catch(err){}
+}
 function aiGrow(t){if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px';aiInputSync();}
-function aiKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend();}}
+function aiKey(e){
+  if(e.key==='Escape'){aiCommandsHide();return;}
+  if(e.key==='Enter'&&!e.shiftKey){
+    if(aiCommandsVisible()){
+      const el=document.getElementById('ai-commands');
+      const first=el&&el.querySelector('.ai-cmd');
+      if(first){e.preventDefault();aiCommandsRun(+first.dataset.i);return;}
+    }
+    e.preventDefault();aiSend();
+  }
+}
 function aiHistory(){
   const hs=[];
   aiMsgs.forEach(function(m){
@@ -1458,6 +1645,7 @@ function aiHistory(){
   return hs.slice(-20);
 }
 function aiChip(t){
+  aiCommandsHide();
   const b=document.getElementById('ai-input');
   if(b){b.value=t;aiSend();}
 }
@@ -1472,31 +1660,8 @@ function aiClearChat(){
     aiClearTimer=setTimeout(function(){if(b)b.classList.remove('warn');},3000);
     return;
   }
-  aiMsgs=[];aiSave();renderAssistant();
+  aiMsgs=[];aiSave();aiCommandsHide();renderAssistant();
   if(b){b.classList.remove('warn');clearTimeout(aiClearTimer);}
-}
-function aiSend(){
-  const box=document.getElementById('ai-input');
-  const text=(box?box.value:'').trim();
-  const img=aiImg;
-  if(!text&&!img){toast('Напиши сообщение или добавь фото');return;}
-  const c=srvCfg();
-  if(!c.url||!c.sec){toast('Сначала настрой сервер в Настройках');return;}
-  aiMsgs.push({role:'user',text:text,img:img||null});
-  aiMsgs.push({role:'ai',text:'',pending:true});
-  aiSave();box.value='';aiGrow(box);aiImg=null;
-  const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
-  renderAssistant();
-  fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',text:text,image:img||'',history:aiHistory()})})
-    .then(r=>r.json()).then(j=>{
-      aiMsgs.pop();
-      if(j.status!=='ok'){aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка')});aiSave();renderAssistant();return;}
-      const parts=aiDoActions(j.actions||[]);
-      aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts});
-      aiSave();renderAssistant();
-      if(parts.length)toast('Записано: '+parts.join(', '));
-    })
-    .catch(function(){aiMsgs.pop();aiMsgs.push({role:'ai',text:'Сервер недоступен'});aiSave();renderAssistant();});
 }
 function aiDoActions(acts){
   const parts=[];
