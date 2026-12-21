@@ -4,8 +4,11 @@
 
 API:
   GET  /api/health        — проверка живости
-  GET  /api/pull          — забрать копию базы (заголовок X-Access-Key)
-  POST /api/push          — отправить копию базы (X-Access-Key)
+  GET  /api/pull          — забрать ячейки разделов (X-Access-Key):
+                            ответ: {"status":"ok","cells":{"health":...,"work":...,"finance":...}}
+  POST /api/push          — сохранить ячейки разделов (X-Access-Key):
+                            {"user":"имя","sections":{"health":{...},"work":[...],"finance":[...]}}
+                            (старый формат {"user":...,"payload":...} тоже принимается — legacy)
   POST /api/notify        — Telegram-сообщение (X-Access-Key)
   POST /api/ai            — запрос к нейросети z.ai (X-Access-Key):
                             {"user": "имя", "text": "...", "image": "data:image/jpeg;base64,...",
@@ -49,27 +52,30 @@ SYSTEM_PROMPT = """Ты — встроенный ассистент прилож
 Всегда отвечай ОДНИМ строгим JSON-объектом без markdown-обёрток:
 {"reply": "текст ответа пользователю", "actions": [...], "remember": [...]}
 Поля actions и remember необязательны. Доступные действия (actions):
-1) Добавить упражнение в библиотеку:
+1) Упражнение (Здоровье):
    {"type":"add_exercise","name":"Жим ногами","muscle":"Ноги","type":"Сила","notes":""}
    muscle ∈ Грудь, Спина, Ноги, Плечи, Руки, Пресс, Кардио, Другое; type ∈ Сила, Кардио
-2) Добавить тренировку в журнал:
+2) Тренировка (Здоровье):
    {"type":"add_workout","date":"ГГГГ-ММ-ДД","name":"Название","status":"done|planned","notes":"","exercises":[{"name":"Название упражнения","muscle":"Ноги","sets":[[вес,повторы],[вес,повторы]]}]}
    вес 0 = без веса (собственный вес или упражнения на время). Если пользователь назвал время (например, планка 60 секунд) — запиши его как повторы: [[0,60]].
    status: done — тренировка уже проведена, planned — только запланирована на будущее.
-3) Запись о работе:
-   {"type":"add_work","date":"ГГГГ-ММ-ДД","kind":"shift|salary|ops","hours":8,"amount":1500.0,"ops":{"Название операции":12},"note":""}
-   kind: shift — рабочая смена, salary — зарплата или выплата, ops — количество операций (скриншоты с графиками, таблицы).
-4) Цель тренировок в неделю: {"type":"set_goal","value":3}
+3) Смена или операции (Работа):
+   {"type":"add_work","date":"ГГГГ-ММ-ДД","kind":"shift|ops","hours":8,"amount":1500.0,"ops":{"Название операции":12},"note":""}
+   kind: shift — рабочая смена, ops — количество операций (скриншоты с графиками, таблицы).
+4) Зарплата или выплата (Финансы):
+   {"type":"add_salary","date":"ГГГГ-ММ-ДД","amount":32000.0,"note":"аванс"}
+   Если речь о зарплате, авансе, выплате или доходе — используй add_salary, а не add_work.
+5) Цель тренировок в неделю (Здоровье): {"type":"set_goal","value":3}
 Правила:
 - Даты без указания — сегодня {today}.
-- Если пользователь прислал изображение: внимательно рассмотри его (график, таблица, скриншот). Извлеки и пересчитай данные, верни нужные actions (обычно add_work с kind ops или salary), а в reply перечисли, что ты увидел по операциям.
+- Если пользователь прислал изображение: внимательно рассмотри его (график, таблица, скриншот). Извлеки и пересчитай данные, верни нужные actions (обычно add_work с kind ops или add_salary), а в reply перечисли, что ты увидел по операциям.
 - Не выдумывай числа, которых нет на картинке, в данных или в сообщении. Если данных мало — задай уточняющий вопрос в reply и не добавляй actions.
 - Обычный разговор — просто reply без actions.
-ДАННЫЕ ПРИЛОЖЕНИЯ (актуальная сводка из базы пользователя, обновляется при синхронизации):
+ДАННЫЕ ПОЛЬЗОВАТЕЛЯ (сводка из ячеек «Здоровье», «Работа», «Финансы», обновляется при синхронизации):
 {data}
 ИЗВЕСТНЫЕ ФАКТЫ О ПОЛЬЗОВАТЕЛЕ (долговременная память ассистента):
 {memory}
-Если вопрос о тренировках, сменах или заработке — считай по этим данным (посчитай сам, если нужен период) и покажи расчёт в reply. Если данных не хватает — честно скажи об этом.
+Если вопрос о тренировках — считай по «Здоровью», о сменах — по «Работе», о заработке — по «Финансам» (плюс суммы смен из «Работы», если там указаны); считай сам, если нужен период, и покажи расчёт в reply. Если данных в сводке нет — так и скажи, не придумывай.
 remember — до 5 коротких фактов о пользователе, которые стоит запомнить надолго (график работы, цели, предпочтения, ограничения, привычки). Не добавляй в remember факты, которые уже есть в ИЗВЕСТНЫХ ФАКТАХ. Не запоминай сиюминутные события и содержимое записей — они и так в данных."""
 
 app = Flask(__name__)
@@ -87,6 +93,11 @@ def conn():
         "CREATE TABLE IF NOT EXISTS ai_memory ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT, "
         "user TEXT NOT NULL, fact TEXT NOT NULL, created TEXT NOT NULL)"
+    )
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS cells ("
+        "user TEXT NOT NULL, section TEXT NOT NULL, payload TEXT NOT NULL, updated TEXT NOT NULL, "
+        "PRIMARY KEY (user, section))"
     )
     return c
 
@@ -115,13 +126,15 @@ def pull():
     if not user:
         return jsonify({"status": "error", "message": "user обязателен"}), 400
     c = conn()
-    row = c.execute(
-        "SELECT payload, updated FROM syncs WHERE user=?", (user,)
-    ).fetchone()
+    rows = c.execute(
+        "SELECT section, payload, updated FROM cells WHERE user=?", (user,)
+    ).fetchall()
     c.close()
-    if not row:
-        return jsonify({"status": "empty", "payload": None})
-    return jsonify({"status": "ok", "payload": row[0], "updated": row[1]})
+    if not rows:
+        return jsonify({"status": "empty", "cells": None})
+    cells = {r[0]: r[1] for r in rows}
+    updated = max((r[2] for r in rows), default=None)
+    return jsonify({"status": "ok", "cells": cells, "updated": updated})
 
 
 @app.route("/api/push", methods=["POST"])
@@ -130,18 +143,43 @@ def push():
         return jsonify({"status": "error", "message": "Ключ неверный"}), 401
     d = request.get_json(silent=True) or {}
     user = str(d.get("user", "")).strip()
-    payload = d.get("payload", "")
-    if not user or payload == "":
-        return jsonify({"status": "error", "message": "user и payload обязательны"}), 400
+    if not user:
+        return jsonify({"status": "error", "message": "user обязателен"}), 400
+    sections = d.get("sections")
     c = conn()
-    c.execute(
-        "INSERT INTO syncs(user, payload, updated) VALUES(?,?,?) "
-        "ON CONFLICT(user) DO UPDATE SET payload=excluded.payload, updated=excluded.updated",
-        (user, payload, now()),
-    )
+    saved = []
+    if isinstance(sections, dict) and sections:
+        for sec, pl in sections.items():
+            secn = str(sec).strip()[:24]
+            if not secn:
+                continue
+            data = pl if isinstance(pl, str) else json.dumps(pl, ensure_ascii=False)
+            c.execute(
+                "INSERT INTO cells(user, section, payload, updated) VALUES(?,?,?,?) "
+                "ON CONFLICT(user, section) DO UPDATE SET payload=excluded.payload, updated=excluded.updated",
+                (user, secn, data, now()),
+            )
+            saved.append(secn)
+    else:
+        payload = d.get("payload", "")
+        if payload != "":
+            data = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+            c.execute(
+                "INSERT INTO syncs(user, payload, updated) VALUES(?,?,?) "
+                "ON CONFLICT(user) DO UPDATE SET payload=excluded.payload, updated=excluded.updated",
+                (user, data, now()),
+            )
+            c.execute(
+                "INSERT INTO cells(user, section, payload, updated) VALUES(?,?,?,?) "
+                "ON CONFLICT(user, section) DO UPDATE SET payload=excluded.payload, updated=excluded.updated",
+                (user, "health", data, now()),
+            )
+            saved.append("health (legacy)")
     c.commit()
     c.close()
-    return jsonify({"status": "ok", "updated": now()})
+    if not saved:
+        return jsonify({"status": "error", "message": "sections или payload обязательны"}), 400
+    return jsonify({"status": "ok", "saved": saved, "updated": now()})
 
 
 @app.route("/api/notify", methods=["POST"])
@@ -210,65 +248,111 @@ def _work_kind_label(k):
     return {"shift": "смена", "salary": "зарплата", "ops": "операции"}.get(k, str(k))
 
 
+def _money(n):
+    try:
+        return "{:,.0f}".format(float(n)).replace(",", " ")
+    except Exception:
+        return str(n)
+
+
+def _cell(c, user, section):
+    row = c.execute(
+        "SELECT payload FROM cells WHERE user=? AND section=?", (user, section)
+    ).fetchone()
+    if not row:
+        return None
+    try:
+        return json.loads(row[0])
+    except Exception:
+        return None
+
+
 def build_context(user):
-    """Собирает компактную сводку данных пользователя из последней синхронизации."""
+    """Собирает сводку данных пользователя из ячеек разделов."""
     out = []
     try:
         c = conn()
-        row = c.execute(
-            "SELECT payload FROM syncs WHERE user=?", (user,)
-        ).fetchone()
+        health = _cell(c, user, "health")
+        work = _cell(c, user, "work")
+        finance = _cell(c, user, "finance")
+        legacy = None
+        if health is None and work is None and finance is None:
+            row = c.execute("SELECT payload FROM syncs WHERE user=?", (user,)).fetchone()
+            if row:
+                try:
+                    legacy = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                except Exception:
+                    legacy = None
         c.close()
-        if not row:
-            return ""
-        payload = row[0]
-        if isinstance(payload, str):
-            payload = json.loads(payload)
-        if not isinstance(payload, dict):
-            return ""
-        st = payload.get("settings") or {}
-        out.append("Единицы: %s. Цель: %s тренировок в неделю." % (
-            st.get("unit", "кг"), st.get("goal", "-")))
-        exs = payload.get("exercises") or []
-        ex_names = [str(e.get("name", "")) for e in exs if e.get("name")][:60]
-        if ex_names:
-            out.append("Библиотека упражнений: " + ", ".join(ex_names) + ".")
-        wos = payload.get("workouts") or []
-        if wos:
-            out.append("Тренировки (последние 12):")
-            for w in wos[-12:]:
-                det = []
-                for e in (w.get("exercises") or []):
-                    exn = ""
-                    for ee in exs:
-                        if ee.get("id") == e.get("exId"):
-                            exn = str(ee.get("name", ""))
-                            break
-                    if not exn:
-                        exn = str(e.get("name", "") or "упражнение")
-                    sets = e.get("sets") or []
-                    sd = ", ".join("%s×%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
-                    det.append("%s (%s)" % (exn, sd))
-                out.append("- %s «%s» [%s]: %s" % (
-                    w.get("date", ""), w.get("name", ""),
-                    "выполнена" if w.get("status") == "done" else "план",
-                    "; ".join(det)))
-        work = payload.get("work") or []
+        if isinstance(health, str):
+            health = None
+        if health is None and isinstance(legacy, dict):
+            health = {
+                "exercises": legacy.get("exercises"),
+                "workouts": legacy.get("workouts"),
+                "settings": legacy.get("settings"),
+            }
+        if work is None and isinstance(legacy, dict) and legacy.get("work"):
+            work = legacy.get("work")
+        if isinstance(health, dict):
+            st = health.get("settings") or {}
+            if st:
+                out.append("Единицы: %s. Цель: %s тренировок в неделю." % (
+                    st.get("unit", "кг"), st.get("goal", "-")))
+            exs = health.get("exercises") or []
+            ex_names = [str(e.get("name", "")) for e in exs if e.get("name")][:60]
+            if ex_names:
+                out.append("Библиотека упражнений: " + ", ".join(ex_names) + ".")
+            wos = health.get("workouts") or []
+            if wos:
+                out.append("Тренировки (последние 12):")
+                for w in wos[-12:]:
+                    det = []
+                    for e in (w.get("exercises") or []):
+                        exn = ""
+                        for ee in exs:
+                            if ee.get("id") == e.get("exId"):
+                                exn = str(ee.get("name", ""))
+                                break
+                        if not exn:
+                            exn = str(e.get("name", "") or "упражнение")
+                        sets = e.get("sets") or []
+                        sd = ", ".join("%s×%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
+                        det.append("%s (%s)" % (exn, sd))
+                    out.append("- %s «%s» [%s]: %s" % (
+                        w.get("date", ""), w.get("name", ""),
+                        "выполнена" if w.get("status") == "done" else "план",
+                        "; ".join(det)))
+        if isinstance(work, str):
+            work = None
         if work:
             work = sorted(work, key=lambda x: str(x.get("date", "")))
-            out.append("Работа (последние записи, до 40):")
-            for x in work[-40:]:
+            month = datetime.date.today().strftime("%Y-%m")
+            ms = [x for x in work if str(x.get("date", "")).startswith(month)]
+            out.append("Работа — смены и операции (записей всего %s, за текущий месяц %s):" % (
+                len(work), len(ms)))
+            for x in work[-15:]:
                 ops = x.get("ops") or {}
                 opt = ", ".join("%s×%s" % (k, v) for k, v in list(ops.items())[:8])
                 out.append("- %s %s: часы=%s, сумма=%s₽%s%s" % (
                     x.get("date", ""), _work_kind_label(x.get("kind", "")),
-                    x.get("hours", 0), x.get("amount", 0),
-                    (", операции: " + opt) if opt else "",
-                    (", примечание: " + str(x.get("note", ""))[:120]) if x.get("note") else ""))
+                    x.get("hours", 0), _money(x.get("amount", 0)),
+                    (", операций: " + opt) if opt else "",
+                    (" — " + str(x.get("note", ""))[:120]) if x.get("note") else ""))
+        if isinstance(finance, str):
+            finance = None
+        if finance:
+            finance = sorted(finance, key=lambda x: str(x.get("date", "")))
+            total = sum(float(x.get("amount", 0) or 0) for x in finance)
             month = datetime.date.today().strftime("%Y-%m")
-            msum = sum(float(x.get("amount") or 0) for x in work
-                       if str(x.get("date", "")).startswith(month))
-            out.append("Итого за %s: %.2f ₽." % (month, msum))
+            mtotal = sum(float(x.get("amount", 0) or 0) for x in finance
+                         if str(x.get("date", "")).startswith(month))
+            out.append("Зарплаты и доходы: всего %s₽, за текущий месяц %s₽, всего выплат %s." % (
+                _money(total), _money(mtotal), len(finance)))
+            for x in finance[-10:]:
+                out.append("- %s: %s₽ (%s)" % (
+                    x.get("date", ""), _money(x.get("amount", 0)),
+                    str(x.get("note", "") or "выплата")))
     except Exception:
         pass
     return "\n".join(out)[:6000]
