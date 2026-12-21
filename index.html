@@ -1,6 +1,4 @@
-<!doctype html>
-<html lang="ru">
-<head>
+<!DOCTYPE html><html lang="ru" data-theme="dark"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -175,28 +173,61 @@ html[data-theme="light"]{
 .ai-in{flex:1;min-height:42px;max-height:120px;background:var(--surface);border:1px solid var(--line);border-radius:21px;padding:11px 15px;color:var(--text);font-size:15px;resize:none;font-family:inherit;line-height:1.35}
 .ai-in::placeholder{color:var(--muted)}
 #ai-file{display:none}
+
+/* === Dock v2: apple-buttons (spring + touch light) === */
+.tabs{box-shadow:var(--shadow),inset 0 .5px rgba(255,255,255,.14)}
+.tab{position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.tab::after{content:'';position:absolute;inset:0;border-radius:40px;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgb(255 255 255/.25),transparent 150px);opacity:0;pointer-events:none;transition:opacity .4s ease}
+.tab.pressing::after{opacity:1;transition:opacity .06s ease}
+.ico{will-change:scale,transform}
+.subnav{margin:0 0 14px;flex:none}
+#view-assistant{position:fixed;inset:0;display:flex;flex-direction:column;padding:0 !important;overflow:hidden;background:var(--bg);z-index:5}
+.soon{padding:64px 24px 0;text-align:center}
+.soon-ico{width:72px;height:72px;margin:0 auto 16px;border-radius:24px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.soon-ico svg{width:32px;height:32px;fill:var(--muted)}
+.soon h2{margin:0 0 8px;font-size:20px}
+.soon p{max-width:320px;margin:0 auto;line-height:1.5}
+.ai-chat{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.ai-hello{margin:auto;padding:0 24px;text-align:center;max-width:340px}
+.ai-hello-ico{width:64px;height:64px;border-radius:20px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.ai-hello-ico svg{width:30px;height:30px;fill:var(--purple)}
+.ai-hello h3{margin:0 0 6px;font-size:19px}
+.ai-hello p{margin:0 0 18px;line-height:1.5}
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ai-chips button{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:16px;padding:9px 14px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.ai-chips button:active{transform:scale(.96)}
+.ai-bub.ai-typing{display:flex;gap:4px;align-items:center;padding:14px 16px}
+.ai-bub.ai-typing i{width:6px;height:6px;border-radius:3px;background:var(--muted);animation:aiBlink 1.2s infinite ease-in-out}
+.ai-bub.ai-typing i:nth-child(2){animation-delay:.15s}
+.ai-bub.ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes aiBlink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+.ai-trash{width:42px;height:42px;border-radius:21px;flex:none;background:var(--surface2);border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.ai-trash svg{width:19px;height:19px;fill:currentColor}
+.ai-trash.warn{background:var(--red);border-color:var(--red);color:#fff}
+.ai-trash:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.tab::after{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="screen active" id="view-home">
     <div class="topbar">
-      <h1 id="home-greet">Обзор</h1>
-      <div class="sub" id="home-date"></div>
-      <button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"/></svg></button>
+      <h1 id="home-greet">Доброй ночи</h1>
+      <div class="sub" id="home-date">понедельник, 21 декабря</div>
+      <button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button>
     </div>
     <div class="card">
       <div class="rings">
-        <div class="ringwrap" id="ring-activity"></div>
-        <div class="grow" id="home-quick"></div>
+        <div class="ringwrap" id="ring-activity"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="10"></circle><circle cx="50" cy="50" r="44" fill="none" stroke="#FF375F" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.46015351590177" stroke-dashoffset="276.46015351590177" transform="rotate(-90 50 50)"></circle></svg><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="31" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="10"></circle><circle cx="50" cy="50" r="31" fill="none" stroke="#30D158" stroke-width="10" stroke-linecap="round" stroke-dasharray="194.77874452256717" stroke-dashoffset="194.77874452256717" transform="rotate(-90 50 50)"></circle></svg><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="18" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="10"></circle><circle cx="50" cy="50" r="18" fill="none" stroke="#64D2FF" stroke-width="10" stroke-linecap="round" stroke-dasharray="113.09733552923255" stroke-dashoffset="113.09733552923255" transform="rotate(-90 50 50)"></circle></svg><div class="lbl"><b>0/3</b><span>неделя</span></div></div>
+        <div class="grow" id="home-quick"><div class="small muted" style="line-height:1.7">0 кг объёма · 0 подходов на этой неделе</div></div>
       </div>
-      <div class="stat3" id="home-stats"></div>
+      <div class="stat3" id="home-stats"><div><div class="v">6</div><div class="l">тренировок</div></div><div><div class="v">44</div><div class="l">подходов</div></div><div><div class="v">1&nbsp;966</div><div class="l">кг ср. объём</div></div></div>
     </div>
     <button class="btn btn-primary btn-block" style="border-radius:16px; padding:16px" onclick="startQuickWorkout()">▶ Начать тренировку</button>
     <div class="section-title">Неделя</div>
-    <div class="card" id="home-week"></div>
+    <div class="card" id="home-week"><div class="row" style="gap:6px;align-items:flex-start"><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">ПН</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--blue);color:#fff;">21</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">ВТ</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--orange);color:#fff;">22</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">СР</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">23</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">ЧТ</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">24</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">ПТ</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">25</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">СБ</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">26</div></div><div style="flex:1;text-align:center"><div class="small muted" style="margin-bottom:6px;font-size:11px">ВС</div><div style="width:38px;height:38px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">27</div></div></div></div>
     <div class="section-title" id="home-next-title">Следующая тренировка</div>
-    <div class="card" id="home-next"></div>
+    <div class="card" id="home-next"><div class="row"><div class="grow"><div style="font-weight:700">Ноги</div><div class="small muted">вторник, 22 декабря · 3 упр.</div></div><button class="btn btn-green btn-mini" style="padding:11px 16px" onclick="openRunner('mxwf7y2q94bzd')">▶ Начать</button></div></div>
   </div>
 
   <div class="screen" id="view-calendar">
@@ -204,13 +235,13 @@ html[data-theme="light"]{
     <div class="card">
       <div class="cal-head">
         <button class="iconbtn" onclick="calShift(-1)">‹</button>
-        <b id="cal-title"></b>
+        <b id="cal-title">Дек 2026</b>
         <button class="iconbtn" onclick="calShift(1)">›</button>
       </div>
-      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-grid" id="cal-grid"><div class="cal-dow">ПН</div><div class="cal-dow">ВТ</div><div class="cal-dow">СР</div><div class="cal-dow">ЧТ</div><div class="cal-dow">ПТ</div><div class="cal-dow">СБ</div><div class="cal-dow">ВС</div><div class="cal-cell out" onclick="calPick('2026-11-30')">30</div><div class="cal-cell" onclick="calPick('2026-12-01')">1</div><div class="cal-cell" onclick="calPick('2026-12-02')">2</div><div class="cal-cell" onclick="calPick('2026-12-03')">3</div><div class="cal-cell" onclick="calPick('2026-12-04')">4</div><div class="cal-cell" onclick="calPick('2026-12-05')">5</div><div class="cal-cell" onclick="calPick('2026-12-06')">6</div><div class="cal-cell" onclick="calPick('2026-12-07')">7</div><div class="cal-cell" onclick="calPick('2026-12-08')">8</div><div class="cal-cell" onclick="calPick('2026-12-09')">9<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-10')">10</div><div class="cal-cell" onclick="calPick('2026-12-11')">11<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-12')">12</div><div class="cal-cell" onclick="calPick('2026-12-13')">13<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-14')">14</div><div class="cal-cell" onclick="calPick('2026-12-15')">15<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-16')">16</div><div class="cal-cell" onclick="calPick('2026-12-17')">17</div><div class="cal-cell" onclick="calPick('2026-12-18')">18<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-19')">19</div><div class="cal-cell" onclick="calPick('2026-12-20')">20<div class="cal-dots"><i style="background:var(--green)"></i></div></div><div class="cal-cell today sel" onclick="calPick('2026-12-21')">21</div><div class="cal-cell" onclick="calPick('2026-12-22')">22<div class="cal-dots"><i style="background:var(--orange)"></i></div></div><div class="cal-cell" onclick="calPick('2026-12-23')">23</div><div class="cal-cell" onclick="calPick('2026-12-24')">24</div><div class="cal-cell" onclick="calPick('2026-12-25')">25</div><div class="cal-cell" onclick="calPick('2026-12-26')">26</div><div class="cal-cell" onclick="calPick('2026-12-27')">27</div><div class="cal-cell" onclick="calPick('2026-12-28')">28</div><div class="cal-cell" onclick="calPick('2026-12-29')">29</div><div class="cal-cell" onclick="calPick('2026-12-30')">30</div><div class="cal-cell" onclick="calPick('2026-12-31')">31</div><div class="cal-cell out" onclick="calPick('2027-01-01')">1</div><div class="cal-cell out" onclick="calPick('2027-01-02')">2</div><div class="cal-cell out" onclick="calPick('2027-01-03')">3</div><div class="cal-cell out" onclick="calPick('2027-01-04')">4</div><div class="cal-cell out" onclick="calPick('2027-01-05')">5</div><div class="cal-cell out" onclick="calPick('2027-01-06')">6</div><div class="cal-cell out" onclick="calPick('2027-01-07')">7</div><div class="cal-cell out" onclick="calPick('2027-01-08')">8</div><div class="cal-cell out" onclick="calPick('2027-01-09')">9</div><div class="cal-cell out" onclick="calPick('2027-01-10')">10</div></div>
     </div>
-    <div class="section-title" id="cal-day-title"></div>
-    <div class="card" id="cal-day-panel"></div>
+    <div class="section-title" id="cal-day-title">понедельник, 21 декабря</div>
+    <div class="card" id="cal-day-panel"><div class="empty">В этот день тренировок нет</div><button class="btn btn-block btn-mini" style="margin-top:10px" onclick="openWorkoutEditor(null,'2026-12-21')">＋ Добавить на этот день</button></div>
   </div>
 
   <div class="screen" id="view-journal">
@@ -218,18 +249,37 @@ html[data-theme="light"]{
     <div class="seg">
       <button id="seg-planned" class="on" onclick="setJournalTab('planned')">Запланированные</button>
       <button id="seg-done" onclick="setJournalTab('done')">История</button>
-      <button id="seg-work" onclick="setJournalTab('work')">Работа</button>
     </div>
-    <div id="journal-list"></div>
+    <div id="journal-list"><div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><div style="padding:14px 16px 0"><div class="row"><div class="grow"><div style="font-weight:700">Ноги</div><div class="small muted">вторник, 22 декабря</div></div><span class="badge plan">план</span></div></div><div style="padding:10px 16px 6px"><div class="small" style="padding:3px 0"><span class="mu-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:#30D158"></span>Приседания со штангой <span class="muted">· 3 подх.</span></div><div class="small" style="padding:3px 0"><span class="mu-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:#30D158"></span>Румынская тяга <span class="muted">· 2 подх.</span></div><div class="small" style="padding:3px 0"><span class="mu-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:#30D158"></span>Выпады с гантелями <span class="muted">· 2 подх.</span></div></div><div style="display:flex;gap:8px;padding:0 16px 14px"><button class="btn btn-green grow btn-mini" style="padding:11px" onclick="openRunner('mxwf7y2q94bzd')">▶ Начать</button><button class="btn btn-mini" style="padding:11px 14px" onclick="openWorkoutEditor('mxwf7y2q94bzd')">✎</button><button class="btn btn-mini" style="padding:11px 14px" onclick="openCopyWorkout('mxwf7y2q94bzd')" title="В план">⧉</button><button class="btn btn-danger btn-mini" style="padding:11px 14px" onclick="delWorkout('mxwf7y2q94bzd')">🗑</button></div></div></div>
     <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openWorkoutEditor()">＋ Новая тренировка</button>
   </div>
 
   <div class="screen" id="view-exercises">
     <div class="topbar"><h1>Упражнения</h1><div class="sub">Библиотека по группам мышц</div></div>
     <input class="input" id="ex-search" placeholder="Поиск упражнения" oninput="exSearchDeb()">
-    <div class="chips" id="ex-chips" style="margin-top:10px"></div>
-    <div class="card" id="ex-list"></div>
+    <div class="chips" id="ex-chips" style="margin-top:10px"><button class="chip on" onclick="exFilter='Все';renderExercises()">Все · 16</button><button class="chip" onclick="exFilter='Грудь';renderExercises()">Грудь · 3</button><button class="chip" onclick="exFilter='Спина';renderExercises()">Спина · 3</button><button class="chip" onclick="exFilter='Ноги';renderExercises()">Ноги · 3</button><button class="chip" onclick="exFilter='Плечи';renderExercises()">Плечи · 2</button><button class="chip" onclick="exFilter='Руки';renderExercises()">Руки · 2</button><button class="chip" onclick="exFilter='Пресс';renderExercises()">Пресс · 2</button><button class="chip" onclick="exFilter='Кардио';renderExercises()">Кардио · 1</button></div>
+    <div class="card" id="ex-list"><div class="list-item"><span class="mu-dot" style="background:#FF375F"></span><div class="grow"><div class="t">Жим штанги лёжа</div><div class="s">Грудь · Сила · видео</div></div><button class="iconbtn" onclick="openVideo('https://www.youtube.com/watch?v=rT7DgCr-3pg','Жим штанги лёжа')" title="Видео">▶</button><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qmjv6d')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#FF375F"></span><div class="grow"><div class="t">Отжимания от пола</div><div class="s">Грудь · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2q9hjik')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#FF375F"></span><div class="grow"><div class="t">Разводка гантелей</div><div class="s">Грудь · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qy3hmg')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#0A84FF"></span><div class="grow"><div class="t">Подтягивания</div><div class="s">Спина · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qgi9hl')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#0A84FF"></span><div class="grow"><div class="t">Тяга штанги в наклоне</div><div class="s">Спина · Сила · видео</div></div><button class="iconbtn" onclick="openVideo('https://www.youtube.com/watch?v=kJUdr1H5jSM','Тяга штанги в наклоне')" title="Видео">▶</button><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qnvmjk')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#0A84FF"></span><div class="grow"><div class="t">Тяга верхнего блока</div><div class="s">Спина · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qul7b9')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#30D158"></span><div class="grow"><div class="t">Приседания со штангой</div><div class="s">Ноги · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qk43p1')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#30D158"></span><div class="grow"><div class="t">Румынская тяга</div><div class="s">Ноги · Сила · видео</div></div><button class="iconbtn" onclick="openVideo('https://www.youtube.com/watch?v=JCXUYzejkCE','Румынская тяга')" title="Видео">▶</button><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qorq4n')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#30D158"></span><div class="grow"><div class="t">Выпады с гантелями</div><div class="s">Ноги · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qi433i')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#FF9F0A"></span><div class="grow"><div class="t">Жим гантелей сидя</div><div class="s">Плечи · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2ql52pt')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#FF9F0A"></span><div class="grow"><div class="t">Махи гантелями в стороны</div><div class="s">Плечи · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qkj5b4')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#BF5AF2"></span><div class="grow"><div class="t">Подъём штанги на бицепс</div><div class="s">Руки · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qq3ech')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#BF5AF2"></span><div class="grow"><div class="t">Французский жим</div><div class="s">Руки · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qq2tcl')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#64D2FF"></span><div class="grow"><div class="t">Скручивания</div><div class="s">Пресс · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qlek2v')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#64D2FF"></span><div class="grow"><div class="t">Планка</div><div class="s">Пресс · Сила</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qhugbr')" title="Изменить">✎</button></div><div class="list-item"><span class="mu-dot" style="background:#FFD60A"></span><div class="grow"><div class="t">Бег, лёгкий темп</div><div class="s">Кардио · Кардио</div></div><button class="iconbtn" onclick="openExerciseEditor('mxwf7y2qhhx43')" title="Изменить">✎</button></div></div>
     <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openExerciseEditor()">＋ Добавить упражнение</button>
+  </div>
+
+  <div class="screen" id="view-work">
+    <div class="topbar"><h1>Работа</h1><div class="sub">Смены и операции</div></div>
+    <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></div><h2>Раздел в разработке</h2><p class="small muted">Смены и операции появятся здесь. Ассистент уже умеет записывать их — попроси его в чате, данные сохранятся в своей ячейке.</p></div>
+  </div>
+
+  <div class="screen" id="view-finance">
+    <div class="topbar"><h1>Финансы</h1><div class="sub">Доходы и выплаты</div></div>
+    <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></div><h2>Раздел в разработке</h2><p class="small muted">Доходы и выплаты будут здесь. Ассистент уже записывает зарплаты в эту ячейку — они не потеряются.</p></div>
+  </div>
+
+    <div class="screen" id="view-health">
+    <div class="topbar"><h1>Здоровье</h1><div class="sub">Тренировки и показатели</div></div>
+    <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></div><h2>Раздел в разработке</h2><p class="small muted">Экран с тренировками построим здесь. Пока данные живут в своей ячейке — старые тренировки и цели сохранены.</p></div>
+  </div>
+
+  <div class="screen" id="view-content">
+    <div class="topbar"><h1>Контент</h1><div class="sub">Библиотека и материалы</div></div>
+    <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></div><h2>Раздел в разработке</h2><p class="small muted">Скоро здесь появится библиотека: видео, разборы и материалы. Ассистент может подсказать технику упражнений уже сейчас.</p></div>
   </div>
 
   <div class="screen" id="view-assistant">
@@ -242,6 +292,7 @@ html[data-theme="light"]{
       <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
       <input type="file" id="ai-file" accept="image/*" onchange="aiFileChosen(this)">
       <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси записать..." onkeydown="aiKey(event)" oninput="aiGrow(this)"></textarea>
+      <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
       <button class="ai-send" onclick="aiSend()" aria-label="Отправить">↑</button>
     </div>
   </div>
@@ -251,10 +302,10 @@ html[data-theme="light"]{
          
     </div>
     <div id="an-charts">
-    <div class="card"><h2>Объём по неделям</h2><div id="chart-volume"></div><div class="small muted" style="margin-top:8px">Объём = вес × повторения</div></div>
-    <div class="card"><h2>Группы мышц</h2><div class="row" style="align-items:flex-start"><div id="chart-muscle" style="flex:none"></div><div class="grow" id="chart-muscle-legend"></div></div></div>
-    <div class="card"><h2>Прогресс веса</h2><select class="input" id="an-ex-select" onchange="renderAnalytics()"></select><div id="chart-progress" style="margin-top:12px"></div></div>
-    <div class="card" id="an-top"></div>
+    <div class="card"><h2>Объём по неделям</h2><div id="chart-volume"><svg class="chart" viewBox="0 0 340 120" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Объём по неделям"><rect x="7.6499999999999995" y="100" width="27.2" height="1" rx="6" fill="#48484A"></rect><text x="21.25" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Ноя</text><rect x="50.15" y="100" width="27.2" height="1" rx="6" fill="#48484A"></rect><text x="63.75" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Ноя</text><rect x="92.65" y="100" width="27.2" height="1" rx="6" fill="#48484A"></rect><text x="106.25" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Ноя</text><rect x="135.15" y="100" width="27.2" height="1" rx="6" fill="#48484A"></rect><text x="148.75" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Ноя</text><rect x="177.65" y="100" width="27.2" height="1" rx="6" fill="#48484A"></rect><text x="191.25" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Ноя</text><rect x="220.15" y="63" width="27.2" height="37" rx="6" fill="#48484A"></rect><text x="233.75" y="57" fill="#8E8E93" font-size="9" text-anchor="middle">3&nbsp;439</text><text x="233.75" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Дек</text><rect x="262.65" y="10" width="27.2" height="90" rx="6" fill="#48484A"></rect><text x="276.25" y="4" fill="#8E8E93" font-size="9" text-anchor="middle">8&nbsp;354</text><text x="276.25" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Дек</text><rect x="305.15" y="100" width="27.2" height="1" rx="6" fill="#0A84FF"></rect><text x="318.75" y="114" fill="#8E8E93" font-size="9" text-anchor="middle">Дек</text></svg></div><div class="small muted" style="margin-top:8px">Объём = вес × повторения</div></div>
+    <div class="card"><h2>Группы мышц</h2><div class="row" style="align-items:flex-start"><div id="chart-muscle" style="flex:none"><svg width="120" height="120" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#0A84FF" stroke-width="14" stroke-dasharray="62.83185307179586 188.49555921538757" stroke-dashoffset="0" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#FF375F" stroke-width="14" stroke-dasharray="57.119866428905326 194.2075458582781" stroke-dashoffset="-62.83185307179586" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#30D158" stroke-width="14" stroke-dasharray="39.98390650023373 211.34350578694972" stroke-dashoffset="-119.9517195007012" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#FF9F0A" stroke-width="14" stroke-dasharray="34.27191985734319 217.05549242984026" stroke-dashoffset="-159.93562600093492" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#BF5AF2" stroke-width="14" stroke-dasharray="22.847946571562133 228.4794657156213" stroke-dashoffset="-194.2075458582781" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#64D2FF" stroke-width="14" stroke-dasharray="22.847946571562133 228.4794657156213" stroke-dashoffset="-217.05549242984026" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#FFD60A" stroke-width="14" stroke-dasharray="11.423973285781067 239.9034390014024" stroke-dashoffset="-239.9034390014024" transform="rotate(-90 50 50)"></circle></svg></div><div class="grow" id="chart-muscle-legend"><div class="legend"><span><i style="background:#0A84FF"></i>Спина — 11 подх. (25%)</span><span><i style="background:#FF375F"></i>Грудь — 10 подх. (23%)</span><span><i style="background:#30D158"></i>Ноги — 7 подх. (16%)</span><span><i style="background:#FF9F0A"></i>Плечи — 6 подх. (14%)</span><span><i style="background:#BF5AF2"></i>Руки — 4 подх. (9%)</span><span><i style="background:#64D2FF"></i>Пресс — 4 подх. (9%)</span><span><i style="background:#FFD60A"></i>Кардио — 2 подх. (5%)</span></div></div></div></div>
+    <div class="card"><h2>Прогресс веса</h2><select class="input" id="an-ex-select" onchange="renderAnalytics()"><option value="">— выберите упражнение —</option><option value="mxwf7y2qmjv6d">Жим штанги лёжа</option><option value="mxwf7y2q9hjik">Отжимания от пола</option><option value="mxwf7y2ql52pt">Жим гантелей сидя</option><option value="mxwf7y2qkj5b4">Махи гантелями в стороны</option><option value="mxwf7y2qgi9hl">Подтягивания</option><option value="mxwf7y2qnvmjk">Тяга штанги в наклоне</option><option value="mxwf7y2qul7b9">Тяга верхнего блока</option><option value="mxwf7y2qq3ech">Подъём штанги на бицепс</option><option value="mxwf7y2qk43p1">Приседания со штангой</option><option value="mxwf7y2qorq4n">Румынская тяга</option><option value="mxwf7y2qi433i">Выпады с гантелями</option><option value="mxwf7y2qhugbr">Планка</option><option value="mxwf7y2qy3hmg">Разводка гантелей</option><option value="mxwf7y2qq2tcl">Французский жим</option><option value="mxwf7y2qhhx43">Бег, лёгкий темп</option><option value="mxwf7y2qlek2v">Скручивания</option></select><div id="chart-progress" style="margin-top:12px"><div class="empty" style="padding:10px">Выберите упражнение, чтобы увидеть динамику максимального веса</div></div></div>
+    <div class="card" id="an-top"><h2>Топ упражнений</h2><div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">Жим штанги лёжа</div><div class="muted">6 подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:100%;background:var(--blue)"></div></div></div><div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">Жим гантелей сидя</div><div class="muted">4 подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:67%;background:var(--blue)"></div></div></div><div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">Подтягивания</div><div class="muted">4 подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:67%;background:var(--blue)"></div></div></div><div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">Тяга верхнего блока</div><div class="muted">4 подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:67%;background:var(--blue)"></div></div></div><div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px"><div class="grow">Тяга штанги в наклоне</div><div class="muted">3 подх.</div></div><div style="height:8px;border-radius:4px;background:var(--surface3)"><div style="height:8px;border-radius:4px;width:50%;background:var(--blue)"></div></div></div></div>
     </div>
     <div class="card empty" id="an-empty" style="display:none">Здесь появится статистика, когда выполните первую тренировку</div>
     <div class="card"><h2>Калькулятор 1ПМ</h2>
@@ -267,7 +318,7 @@ html[data-theme="light"]{
     <div class="sec-label">Тренировки</div>
     <div class="ios-group">
       <div class="ios-row"><div>Цель тренировок в неделю</div><div class="stepper"><button onclick="goalStep(-1)" aria-label="Меньше">−</button><b id="set-goal-val">3</b><button onclick="goalStep(1)" aria-label="Больше">+</button></div></div>
-      <div class="ios-row"><div>Единицы веса</div><div class="seg mini"><button id="unit-kg" onclick="setUnit('кг')">кг</button><button id="unit-lb" onclick="setUnit('фунт')">фунт</button></div></div>
+      <div class="ios-row"><div>Единицы веса</div><div class="seg mini"><button id="unit-kg" onclick="setUnit('кг')" class="on">кг</button><button id="unit-lb" onclick="setUnit('фунт')">фунт</button></div></div>
     </div>
     <div class="sec-label">Данные</div>
     <div class="ios-group">
@@ -301,15 +352,21 @@ html[data-theme="light"]{
       <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
       <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v2.4</div>
+    <div class="ver-line">Тренировки v2.6</div>
   </div>
 
-  <nav class="tabs"><button class="tab on" data-v="home" aria-label="Обзор" onclick="showView('home')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l9 8h-2v11h-5v-7h-4v7H5V10H3z"/></svg></span></button><button class="tab" data-v="calendar" aria-label="Календарь" onclick="showView('calendar')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v10H5V10z"/></svg></span></button><button class="tab" data-v="journal" aria-label="Журнал" onclick="showView('journal')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 5v2h7V8zm0 4v2h7v-2zm0 4v2h5v-2z"/></svg></span></button><button class="tab" data-v="exercises" aria-label="Упражнения" onclick="showView('exercises')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3zm16 0h2v4h-2v3h-3V7h3zM9 9h6v6H9z"/></svg></span></button><button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span></button><button class="tab" data-v="analytics" aria-label="Аналитика" onclick="showView('analytics')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 20v-9h4v9zm6 0V4h4v16zm6 0v-7h4v7z"/></svg></span></button></nav>
+  <nav class="tabs">
+    <button class="tab on" data-v="work" aria-label="Работа" onclick="showView('work')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></span></button>
+    <button class="tab" data-v="health" aria-label="Здоровье" onclick="showView('health')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></span></button>
+    <button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg></span></button>
+    <button class="tab" data-v="content" aria-label="Контент" onclick="showView('content')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></span></button>
+    <button class="tab" data-v="finance" aria-label="Финансы" onclick="showView('finance')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></span></button>
+  </nav>
 
   <div class="backdrop" id="backdrop" onclick="closeSheets()"></div>
   <div class="sheet" id="sheet"></div>
   <div class="toast" id="toast"></div>
-</div>
+
 <script>
 'use strict';
 /* ==================== МОДЕЛЬ ДАННЫХ ==================== */
@@ -339,6 +396,14 @@ function load(){
     DB._schema=2; DB.settings=DB.settings||{goal:3,unit:'кг'};
   }
   if(DB&&!DB.work)DB.work=[];
+  if(DB&&!DB.finance)DB.finance=[];
+  if(DB&&DB.work.length){
+    const tf=DB.work.filter(function(w){return w.kind==='salary';});
+    if(tf.length){
+      DB.work=DB.work.filter(function(w){return w.kind!=='salary';});
+      DB.finance=DB.finance.concat(tf);
+    }
+  }
   if(!DB||!DB.exercises){DB=null;seedDemo(false);}
 }
 function save(){DB._ver=(DB._ver||0)+1;localStorage.setItem(KEY,JSON.stringify(DB));try{autoPush();}catch(e){}}
@@ -392,19 +457,41 @@ function seedDemo(announce){
 }
 
 /* ==================== НАВИГАЦИЯ / МОДАЛКИ ==================== */
+const NAV={work:['work'],health:['health'],assistant:['assistant'],content:['content'],finance:['finance']};
+const CHILD_LABEL={home:'Обзор',calendar:'Календарь',journal:'Журнал',analytics:'Аналитика'};
+const PARENT_OF={home:'health',calendar:'health',journal:'health',analytics:'health',exercises:'content',assistant:'assistant',work:'work',finance:'finance',settings:''};
+let savedChild={};
+function setSubnav(v){
+  const old=document.getElementById('subnav');
+  if(old)old.remove();
+  const parent=PARENT_OF[v];
+  if(!parent||NAV[parent].length<2)return;
+  const scr=document.getElementById('view-'+v);
+  if(!scr)return;
+  const div=document.createElement('div');
+  div.id='subnav';
+  div.className='seg subnav';
+  div.innerHTML=NAV[parent].map(c=>'<button class="'+(c===v?'on':'')+'" onclick="switchChild(\''+c+'\')">'+CHILD_LABEL[c]+'</button>').join('');
+  const tb=scr.querySelector('.topbar');
+  if(tb)tb.after(div); else scr.insertBefore(div,scr.firstChild);
+}
+function switchChild(c){
+  const p=PARENT_OF[c];
+  if(!p)return;
+  savedChild[p]=c;
+  try{localStorage.setItem('workoutTracker.child',JSON.stringify(savedChild));}catch(e){}
+  showView(c);
+}
 function showView(v,dir){
+  if(NAV[v]){if(NAV[v].indexOf(savedChild[v])<0)savedChild[v]=NAV[v][0];v=savedChild[v];}
   document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.classList.remove('anim-r','anim-l');});
   const el=document.getElementById('view-'+v);
   el.classList.add('active');
   if(dir==='enter-right')el.classList.add('anim-r'); else if(dir==='enter-left')el.classList.add('anim-l');
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',PARENT_OF[v]===t.dataset.v));
   window.scrollTo(0,0);
   try{localStorage.setItem('workoutTracker.view',v);}catch(e){}
-  if(v==='home')renderHome();
-  if(v==='calendar')renderCalendar();
-  if(v==='journal')renderJournal();
-  if(v==='exercises')renderExercises();
-  if(v==='analytics')renderAnalytics();
+  setSubnav(v);
   if(v==='assistant')renderAssistant();
 }
 let toastTimer=null;
@@ -507,7 +594,7 @@ function renderCalDay(){
 'use strict';
 /* ==================== ЖУРНАЛ ==================== */
 let journalTab='planned';
-function setJournalTab(t){journalTab=t;document.getElementById('seg-planned').classList.toggle('on',t==='planned');document.getElementById('seg-done').classList.toggle('on',t==='done');const w=document.getElementById('seg-work');if(w)w.classList.toggle('on',t==='work');renderJournal();}
+function setJournalTab(t){journalTab=t;document.getElementById('seg-planned').classList.toggle('on',t==='planned');document.getElementById('seg-done').classList.toggle('on',t==='done');renderJournal();}
 function renderWork(){
   if(!DB.work)DB.work=[];
   const list=DB.work.slice().sort((a,b)=>b.date.localeCompare(a.date));
@@ -526,10 +613,38 @@ function renderWork(){
     if(w.note)det+='<div class="small muted">'+h(w.note)+'</div>';
     return '<div class="card" style="padding:12px 16px;margin-bottom:10px"><div class="row"><div class="grow"><div style="font-weight:700">'+kindName+'</div><div class="small muted">'+fmtDateFull(w.date)+'</div></div><div style="text-align:right">'+det+'</div></div></div>';
   }).join(''):'<div class="card small muted" style="padding:14px">Пока пусто. Попроси ассистента: «сегодня смена с 9 до 18, операций — 23» — или пришли скриншот с графиком, он сам всё запишет.</div>';
-  document.getElementById('journal-list').innerHTML=out;
+  document.getElementById('work-body').innerHTML=out;
 }
+function renderFinance(){
+  const el=document.getElementById('fin-body');if(!el)return;
+  if(!DB.work)DB.work=[];
+  const ME=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  const rm=n=>Math.round(Number(n)||0).toLocaleString('ru-RU')+' ₽';
+  const sal=DB.work.filter(w=>w.kind==='salary').slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const total=sal.reduce((s,w)=>s+(Number(w.amount)||0),0);
+  const byM={};
+  sal.forEach(w=>{const m=(w.date||'').slice(0,7);if(m)byM[m]=(byM[m]||0)+(Number(w.amount)||0);});
+  const months=Object.keys(byM).sort().reverse();
+  let out='<div class="card" style="margin-bottom:12px"><div class="small muted">Всего начислено</div><div style="font-weight:800;font-size:26px">'+rm(total)+'</div><div class="small muted">'+sal.length+' выпл.</div></div>';
+  if(months.length){
+    out+='<div class="section-title">По месяцам</div>';
+    months.forEach(m=>{
+      const p=m.split('-');
+      out+='<div class="card" style="padding:12px 16px;margin-bottom:10px"><div class="row"><div class="grow"><div class="small muted">'+ME[Number(p[1])-1]+' '+p[0]+'</div></div><div style="font-weight:700">'+rm(byM[m])+'</div></div></div>';
+    });
+    out+='<div class="section-title">Последние выплаты</div>';
+    sal.slice(0,10).forEach(w=>{
+      const d=(w.date||'').split('-');
+      out+='<div class="card" style="padding:12px 16px;margin-bottom:10px"><div class="row"><div class="grow"><div style="font-weight:700">'+rm(w.amount)+'</div><div class="small muted">'+h(w.note||'выплата')+' · '+((Number(d[2])||'')+' '+(ME[Number(d[1])-1]||'')+' '+(d[0]||'')).trim()+'</div></div></div></div>';
+    });
+  }else{
+    out+='<div class="card small muted" style="padding:14px">Пока нет выплат. Ассистент запишет зарплату — попроси его в чате, например: «я получил 32000, это зарплата».</div>';
+  }
+  document.getElementById('fin-body').innerHTML=out;
+}
+
 function renderJournal(){
-  if(journalTab==='work'){renderWork();return;}
+  
   const list=DB.workouts.filter(w=>w.status===journalTab).sort((a,b)=>journalTab==='planned'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
   document.getElementById('journal-list').innerHTML=list.length?list.map(w=>
     '<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><div style="padding:14px 16px 0"><div class="row"><div class="grow"><div style="font-weight:700">'+h(w.name)+'</div><div class="small muted">'+fmtDateFull(w.date)+'</div></div><span class="badge '+(w.status==='done'?'done':'plan')+'">'+(w.status==='done'?'выполнено':'план')+'</span></div></div>'+
@@ -848,7 +963,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='2.4';
+const APP_VERSION='2.6';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -892,12 +1007,14 @@ let aiImg=null;
 function aiSave(){try{localStorage.setItem(AIKEY,JSON.stringify(aiMsgs.slice(-60)));}catch(e){}}
 function renderAssistant(){
   const el=document.getElementById('ai-list');if(!el)return;
+  const tc=document.getElementById('ai-clear');
+  if(tc)tc.style.display=aiMsgs.length?'flex':'none';
   if(!aiMsgs.length){
-    el.innerHTML='<div class="ai-msg ai"><div class="ai-bub">Привет! Я твой ассистент. Могу записать тренировку, смену или зарплату — текстом или по фото графика. Просто напиши или нажми ＋.</div></div>';
+    el.innerHTML='<div class="ai-hello"><div class="ai-hello-ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg></div><h3>Ассистент</h3><p class="small muted">Помогу всё запомнить: тренировки, смены, доходы. Пиши текстом или пришли фото — данные сохранятся в своих разделах.</p><div class="ai-chips"><button onclick="aiChip(\'Запиши тренировку: сегодня 45 минут, бег\')">Запиши тренировку</button><button onclick="aiChip(\'Смена с 9 до 18, операций 23\')">Смена с 9 до 18</button><button onclick="aiChip(\'Сколько я заработал за этот месяц?\')">Сколько я заработал?</button><button onclick="aiChip(\'Запомни: у меня обычно две смены в неделю\')">Запомни факт</button></div></div>';
     return;
   }
   el.innerHTML=aiMsgs.map(function(m){
-    if(m.pending)return '<div class="ai-msg ai"><div class="ai-bub ai-typing">···</div></div>';
+    if(m.pending)return '<div class="ai-msg ai"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div>';
     let body='';
     if(m.img)body+='<img class="ai-img" src="'+m.img+'">';
     if(m.text)body+=h(m.text);
@@ -944,6 +1061,24 @@ function aiHistory(){
   });
   return hs.slice(-20);
 }
+function aiChip(t){
+  const b=document.getElementById('ai-input');
+  if(b){b.value=t;aiSend();}
+}
+let aiClearTimer=0;
+function aiClearChat(){
+  const b=document.getElementById('ai-clear');
+  if(!aiMsgs.length)return;
+  if(!b||!b.classList.contains('warn')){
+    if(b)b.classList.add('warn');
+    toast('Нажми ещё раз, чтобы очистить чат');
+    clearTimeout(aiClearTimer);
+    aiClearTimer=setTimeout(function(){if(b)b.classList.remove('warn');},3000);
+    return;
+  }
+  aiMsgs=[];aiSave();renderAssistant();
+  if(b){b.classList.remove('warn');clearTimeout(aiClearTimer);}
+}
 function aiSend(){
   const box=document.getElementById('ai-input');
   const text=(box?box.value:'').trim();
@@ -988,8 +1123,12 @@ function aiDoActions(acts){
         parts.push((w.status==='planned'?'план':'тренировка')+' «'+w.name+'»');
       }else if(a.type==='add_work'){
         if(!DB.work)DB.work=[];
-        DB.work.push({id:uid(),date:(a.date||iso(new Date())).slice(0,10),kind:a.kind||'shift',hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
-        parts.push(a.kind==='salary'?'зарплата':'запись о работе');
+        DB.work.push({id:uid(),date:(a.date||iso(new Date())).slice(0,10),kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
+        parts.push('запись о работе');
+      }else if(a.type==='add_salary'){
+        if(!DB.finance)DB.finance=[];
+        DB.finance.push({id:uid(),date:(a.date||iso(new Date())).slice(0,10),amount:Number(a.amount)||0,note:a.note||''});
+        parts.push('зарплата');
       }else if(a.type==='set_goal'){
         if(Number(a.value)>0){DB.settings.goal=Number(a.value);parts.push('цель: '+a.value);}
       }
@@ -998,7 +1137,7 @@ function aiDoActions(acts){
   if(parts.length){DB._ver=(DB._ver||0)+1;save();renderAll();}
   return parts;
 }
-/* ==================== СЕРВЕР ==================== *//* ==================== СЕРВЕР ==================== */
+/* ==================== СЕРВЕР ==================== */
 function srvCfg(){
   const st=DB.settings||{};
   const dSec=(window.AndroidBridge&&window.AndroidBridge.getServerSecret)?(window.AndroidBridge.getServerSecret()||''):'';
@@ -1049,12 +1188,16 @@ function sendWeekly(){
 }
 function syncPush(silent){
   const c=srvCheck();if(!c)return;
-  const payload={_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,work:DB.work||[],settings:DB.settings,updated:new Date().toISOString()};
-  fetch(c.url+'/api/push',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,payload:payload})})
+  const sections={
+    health:{_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,settings:DB.settings},
+    work:DB.work||[],
+    finance:DB.finance||[]
+  };
+  fetch(c.url+'/api/push',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,sections:sections})})
     .then(r=>r.json()).then(j=>{
-      if(j.ok){DB.settings.lastSync=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
+      if(j.status==='ok'){DB.settings.lastSync=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
         if(!silent)toast('Отправлено на сервер ✓');}
-      else if(!silent)toast('Ошибка: '+(j.error||''));
+      else if(!silent)toast('Ошибка: '+(j.message||''));
     })
     .catch(()=>{if(!silent)toast('Сервер недоступен');});
 }
@@ -1062,19 +1205,37 @@ function syncPull(silent){
   const c=srvCheck();if(!c)return;
   fetch(c.url+'/api/pull?user='+encodeURIComponent(c.user),{headers:srvHeaders()})
     .then(r=>r.json()).then(j=>{
-      if(!j.ok){if(!silent)toast('Ошибка: '+(j.error||''));return;}
-      if(!j.payload||!Array.isArray(j.payload.exercises)||!Array.isArray(j.payload.workouts)){if(!silent)toast('На сервере пока нет данных');return;}
+      if(j.status==='empty'){if(!silent)toast('На сервере пока нет данных');return;}
+      if(j.status!=='ok'){if(!silent)toast('Ошибка: '+(j.message||''));return;}
       const keep={};
-      ['sUrl','sUser','sSec','sAuto','remTime','remOn','theme','goal','unit'].forEach(k=>{if(DB.settings[k]!==undefined)keep[k]=DB.settings[k];});
-      DB.exercises=j.payload.exercises;DB.workouts=j.payload.workouts;
-      if(!DB.work)DB.work=[];
-      if(Array.isArray(j.payload.work))DB.work=j.payload.work;
-      DB.settings=j.payload.settings||{};
-      Object.keys(keep).forEach(k=>{DB.settings[k]=keep[k];});
-      DB._schema=2;DB._ver=(DB._ver||0)+1;
+      ['sUrl','sUser','sSec','sAuto','remTime','remOn','theme'].forEach(k=>{if(DB.settings[k]!==undefined)keep[k]=DB.settings[k];});
+      let loaded=false;
+      try{
+        if(j.cells){
+          const hc=j.cells.health?JSON.parse(j.cells.health):null;
+          if(hc&&Array.isArray(hc.exercises)&&Array.isArray(hc.workouts)){
+            DB.exercises=hc.exercises;DB.workouts=hc.workouts;
+            DB.settings=Object.assign(hc.settings||{},keep);
+          }
+          if(j.cells.work){const wk=JSON.parse(j.cells.work);if(Array.isArray(wk))DB.work=wk;}
+          if(j.cells.finance){const fn=JSON.parse(j.cells.finance);if(Array.isArray(fn))DB.finance=fn;}
+          loaded=true;
+        }else if(j.payload){
+          const p=typeof j.payload==='string'?JSON.parse(j.payload):j.payload;
+          if(Array.isArray(p.exercises)&&Array.isArray(p.workouts)){
+            DB.exercises=p.exercises;DB.workouts=p.workouts;
+            DB.settings=Object.assign(p.settings||{},keep);
+            if(Array.isArray(p.work))DB.work=p.work;
+            if(Array.isArray(p.finance))DB.finance=p.finance;
+            loaded=true;
+          }
+        }
+      }catch(e){}
+      if(!loaded){if(!silent)toast('На сервере пока нет данных');return;}
+      if(!DB.work)DB.work=[];if(!DB.finance)DB.finance=[];
+      DB._ver=(DB._ver||0)+1;
       localStorage.setItem(KEY,JSON.stringify(DB));
-      renderAll();
-      if(!silent)toast('Загружено с сервера ✓');
+      if(!silent)toast('Синхронизировано ✓');
     })
     .catch(()=>{if(!silent)toast('Сервер недоступен');});
 }
@@ -1135,17 +1296,17 @@ function importData(input){
   r.onload=()=>{try{const d=JSON.parse(r.result);
     if(!d||!Array.isArray(d.exercises)||!Array.isArray(d.workouts))throw new Error('bad');
     d.settings=d.settings||{goal:3,unit:'кг',theme:'dark'};d._schema=2;delete d._ver;
-    DB=d;save();renderAll();showView('home');toast('Данные импортированы');
+    DB=d;save();renderAll();showView('health');toast('Данные импортированы');
   }catch(e){toast('Не удалось прочитать файл');}};
   r.readAsText(f);input.value='';
 }
 function wipeAll(){
   openSheet(sheetHead('Стереть всё?','Стереть','doWipe()')+'<p class="small muted">Все тренировки и упражнения будут удалены. Сначала можно сделать экспорт.</p><button class="btn btn-danger btn-block" onclick="doWipe()">Стереть без восстановления</button>');
 }
-function doWipe(){DB={_schema:2,_ver:0,exercises:[],workouts:[],settings:{goal:3,unit:'кг',theme:'dark'}};save();closeSheets();renderAll();showView('home');toast('Данные стёрты');}
+function doWipe(){DB={_schema:2,_ver:0,exercises:[],workouts:[],finance:[],work:[],settings:{goal:3,unit:'кг',theme:'dark'}};save();closeSheets();renderAll();showView('health');toast('Данные стёрты');}
 
 /* ==================== INIT ==================== */
-function renderAll(){renderHome();renderCalendar();renderJournal();renderExercises();renderAnalytics();}
+function renderAll(){renderHome();renderCalendar();renderJournal();renderExercises();renderAnalytics();if(document.getElementById('view-work')&&document.getElementById('view-work').classList.contains('active'))renderWork();if(document.getElementById('view-finance')&&document.getElementById('view-finance').classList.contains('active'))renderFinance();}
 load();
 function syncSettingsUI(){
   document.getElementById('set-goal-val').textContent=DB.settings.goal||3;
@@ -1156,8 +1317,40 @@ syncSettingsUI();
 applyTheme();
 renderAll();
 try{startSync();}catch(e){}
+try{savedChild=JSON.parse(localStorage.getItem('workoutTracker.child')||'{}')||{};}catch(e){}
 var _sv=null;try{_sv=localStorage.getItem('workoutTracker.view');}catch(e){}
-showView(_sv&&document.getElementById('view-'+_sv)?_sv:'home');
+var _vInit=(_sv&&NAV[_sv])?_sv:null;
+showView(_vInit||'health');
+/* Dock: apple-buttons spring + touch light */
+document.querySelectorAll('.tab').forEach(setupTab);
+function setupTab(t){
+  t._s=0;t._v=0;t._to=0;t._raf=0;t._off={x:0,y:0};
+  function loop(){
+    t._v+=(t._to-t._s)*0.12-t._v*0.16;
+    t._s+=t._v;
+    if(Math.abs(t._v)<0.002&&Math.abs(t._to-t._s)<0.002){t._s=t._to;t._v=0;}
+    t.style.scale=(1+0.12*t._s).toFixed(4)+' '+(1+0.06*t._s).toFixed(4);
+    const c=Math.max(0,Math.min(1,t._s));
+    t.style.transform='translate('+(t._off.x*c).toFixed(2)+'px,'+(t._off.y*c).toFixed(2)+'px)';
+    if(t._s!==0||t._v!==0)t._raf=requestAnimationFrame(loop);
+    else{t._raf=0;t.style.scale='';t.style.transform='';}
+  }
+  t.addEventListener('pointerdown',e=>{
+    const r=t.getBoundingClientRect();
+    t.style.setProperty('--x',(e.clientX-r.left).toFixed(1)+'px');
+    t.style.setProperty('--y',(e.clientY-r.top).toFixed(1)+'px');
+    t.classList.add('pressing');
+    const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+    const d=Math.max(1,Math.hypot(dx,dy)),amp=8*Math.tanh(d/90);
+    t._off={x:dx/d*amp,y:dy/d*amp};
+    t._to=1;
+    if(!t._raf)t._raf=requestAnimationFrame(loop);
+  });
+  function rel(){t.classList.remove('pressing');t._to=0;t._off={x:0,y:0};if(!t._raf)t._raf=requestAnimationFrame(loop);}
+  t.addEventListener('pointerup',rel);
+  t.addEventListener('pointercancel',rel);
+  t.addEventListener('pointerleave',function(){if(t._to>0)rel();});
+}
 /* PWA: офлайн-кэш только на https (GitHub Pages) */
 /* PWA: автообновление — новый service worker перезагружает страницу сам */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
@@ -1167,10 +1360,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 }
 /* Свайп между разделами */
 let swX=0,swY=0,swT=0;
-const SW_ORDER=['home','calendar','journal','exercises','analytics'];
+const SW_ORDER=['work','health','assistant','content','finance'];
 document.addEventListener('touchstart',e=>{
   if(document.getElementById('sheet').classList.contains('show'))return;
-  if(e.target.closest&&e.target.closest('.chips,input,select,textarea'))return;
+  if(e.target.closest&&e.target.closest('.chips,input,select,textarea,.ai-chat'))return;
   swX=e.touches[0].clientX;swY=e.touches[0].clientY;swT=Date.now();
 },{passive:true});
 document.addEventListener('touchend',e=>{
@@ -1183,5 +1376,6 @@ document.addEventListener('touchend',e=>{
   if(next!==cur)showView(next,dx<0?'enter-right':'enter-left');
 },{passive:true});
 </script>
-</body>
-</html>
+
+
+</body></html>
