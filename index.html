@@ -99,19 +99,12 @@ html[data-theme="light"]{
 .seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit; transition:background .2s ease,color .2s ease}
 .seg button.on{background:var(--surface3); color:var(--text)}
 .tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:linear-gradient(180deg,var(--glass-top),var(--glass-bot)); backdrop-filter:blur(28px) saturate(180%); -webkit-backdrop-filter:blur(28px) saturate(180%); border:.5px solid var(--glass-line); border-radius:30px; padding:6px 8px; box-shadow:var(--shadow),inset 0 .5px rgba(255,255,255,.25),inset 0 -0.5px rgba(255,255,255,.06);isolation:isolate}
-.tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 0; font-family:inherit; transition:color .25s ease}
-.tab[data-v=work]{--tab-c:var(--blue)}
-.tab[data-v=health]{--tab-c:var(--green)}
-.tab[data-v=assistant]{--tab-c:var(--purple)}
-.tab[data-v=content]{--tab-c:var(--orange)}
-.tab[data-v=finance]{--tab-c:var(--teal)}
-.tab .ico{width:44px; height:28px; border-radius:14px; display:flex; align-items:center; justify-content:center; transition:transform .2s ease; position:relative; z-index:1}
-.tab.on .ico{transform:scale(1.05)}
+.tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:10px 0; font-family:inherit; transition:color .35s ease}
+.tab .ico{width:52px; height:36px; border-radius:18px; display:flex; align-items:center; justify-content:center; transition:transform .3s cubic-bezier(.32,1.35,.4,1); position:relative; z-index:1}
+.tab.on .ico{transform:scale(1.12)}
 
-.tab svg{width:22px; height:22px; fill:currentColor}
-.dl{font-size:9.5px; font-weight:600; letter-spacing:.3px; color:var(--muted); line-height:1; transition:color .25s ease; position:relative; z-index:1}
-.tab.on .dl{color:var(--tab-c,#fff)}
-.dock-glow{position:absolute; top:5px; bottom:5px; left:12px; width:56px; border-radius:24px; pointer-events:none; z-index:0; opacity:0; background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06)); backdrop-filter:blur(10px) saturate(170%); -webkit-backdrop-filter:blur(10px) saturate(170%); border:.5px solid rgba(255,255,255,.30); box-shadow:inset 0 .5px rgba(255,255,255,.4),0 5px 18px rgba(10,132,255,.4); transition:left .38s cubic-bezier(.32,1.25,.45,1), width .38s cubic-bezier(.32,1.25,.45,1), box-shadow .38s ease, opacity .3s ease}
+.tab svg{width:28px; height:28px; fill:currentColor}
+.dock-glow{position:absolute; top:4px; bottom:4px; left:12px; width:56px; border-radius:26px; pointer-events:none; z-index:0; opacity:0; background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.07)); backdrop-filter:blur(14px) saturate(160%); -webkit-backdrop-filter:blur(14px) saturate(160%); border:.5px solid rgba(255,255,255,.38); box-shadow:inset 0 .5px rgba(255,255,255,.5),0 6px 22px rgba(255,255,255,.10); transition:left .55s cubic-bezier(.32,1.35,.4,1), width .55s cubic-bezier(.32,1.35,.4,1), box-shadow .55s ease, opacity .4s ease}
 .tab.on{color:var(--tab-c,#fff)}
 .rings{display:flex; align-items:center; gap:16px}
 .ringwrap{position:relative; width:150px; height:150px; flex:none}
@@ -515,11 +508,11 @@ input.wk-time:focus{border-color:var(--blue)}
 
   <nav class="tabs">
     <span class="dock-glow" id="dock-glow"></span>
-    <button class="tab on" data-v="work" aria-label="Работа" onclick="showView('work')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></span><span class="dl">Работа</span></button>
-    <button class="tab" data-v="health" aria-label="Здоровье" onclick="showView('health')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></span><span class="dl">Здоровье</span></button>
-    <button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg></span><span class="dl">Ассистент</span></button>
-    <button class="tab" data-v="content" aria-label="Контент" onclick="showView('content')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></span><span class="dl">Контент</span></button>
-    <button class="tab" data-v="finance" aria-label="Финансы" onclick="showView('finance')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></span><span class="dl">Финансы</span></button>
+    <button class="tab on" data-v="work" aria-label="Работа" onclick="showView('work')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></button>
+    <button class="tab" data-v="health" aria-label="Здоровье" onclick="showView('health')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></span></button>
+    <button class="tab" data-v="assistant" aria-label="Ассистент" onclick="showView('assistant')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"></path></svg></span></button>
+    <button class="tab" data-v="content" aria-label="Контент" onclick="showView('content')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></span></button>
+    <button class="tab" data-v="finance" aria-label="Финансы" onclick="showView('finance')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></span></button>
   </nav>
 
   <div class="backdrop" id="backdrop" onclick="closeSheets()"></div>
@@ -555,6 +548,7 @@ function load(){
     DB._schema=2; DB.settings=DB.settings||{goal:3,unit:'кг'};
   }
   if(DB&&!DB.work)DB.work=[];
+  if(DB)wkMigrateTypes();
   if(DB&&!DB.finance)DB.finance=[];
   if(DB&&!DB.content)DB.content={_schema:1,items:[]};
   if(DB&&DB.work.length){
@@ -661,6 +655,22 @@ const SECTIONS={
       }
       DB.work.push({id:uid(),date:d,kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
       parts.push('запись о работе');
+    }},
+    set_peaks:{label:'пики за день',run:function(a,parts){
+      if(!DB.work)DB.work=[];
+      const d=(a.date||iso(new Date())).slice(0,10);
+      const ops={};Object.keys(a.ops||{}).forEach(function(k){const n=Number(a.ops[k])||0;if(n>0)ops[k]=n;});
+      if(!Object.keys(ops).length){parts.push('пики не распознаны');return;}
+      const i=DB.work.findIndex(function(w){return w.kind==='shift'&&w.date===d;});
+      if(i<0){
+        const c=wkCalc({start:'09:00',end:'21:00',ops:ops});
+        DB.work.push({id:uid(),date:d,kind:'shift',typeId:wkGuessType('09:00','21:00'),start:'09:00',end:'21:00',hours:c.hours,ops:ops,note:'',done:true,amount:+c.net.toFixed(2)});
+        parts.push('пики на '+d+', смена 09:00–21:00, на руки '+wkMoney(c.net));
+      }else{
+        const s=DB.work[i];s.ops=ops;s.done=true;const c=wkCalc(s);s.hours=c.hours;s.amount=+c.net.toFixed(2);
+        parts.push('пики за '+fmtDateFull(d)+', на руки '+wkMoney(c.net));
+      }
+      save();renderWork();
     }}
   }},
   finance:{title:'Финансы',cell:'finance',render:function(){},actions:{
@@ -700,7 +710,7 @@ function switchChild(c){
   try{localStorage.setItem('workoutTracker.child',JSON.stringify(savedChild));}catch(e){}
   showView(c);
 }
-var DOCK_C={work:'rgba(10,132,255,.42)',health:'rgba(48,209,88,.38)',assistant:'rgba(191,90,242,.42)',content:'rgba(255,159,10,.38)',finance:'rgba(100,210,255,.38)'};
+var DOCK_C={work:'rgba(255,255,255,.10)',health:'rgba(255,255,255,.10)',assistant:'rgba(255,255,255,.10)',content:'rgba(255,255,255,.10)',finance:'rgba(255,255,255,.10)'};
 var dockInited=false;
 function dockGlowMove(anim){
   if(!dockInited){anim=false;dockInited=true;}
@@ -1318,7 +1328,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='3.7';
+const APP_VERSION='3.8';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1736,13 +1746,13 @@ function aiDoActions(acts){
 var wkY=null,wkM=null,wkDay=null,wkDraft=null;
 function wkCfg(){
   const def={sal:1096.5,norm:12,peakBase:5,ndfl:13,types:[
-    {id:'cancel',nm:'Снятие отмен',k:0.6},
-    {id:'intake',nm:'Приёмка поставки',k:0.8},
-    {id:'returns',nm:'Приёмка возвратов',k:0.9},
-    {id:'refusal',nm:'Проведение отказов',k:1.1},
-    {id:'payment',nm:'Проведение оплат',k:1.1},
-    {id:'issue',nm:'Проведение выдачи',k:1.1},
-    {id:'repack',nm:'Репакинг',k:1.3}
+    {id:'intake',nm:'Приём поставки',k:0.8},
+    {id:'issue',nm:'Выдача заказов',k:1.1},
+    {id:'payment',nm:'Проведение оплаты',k:1.1},
+    {id:'refusal',nm:'Обработка отказов',k:1.1},
+    {id:'repack',nm:'Переупаковка',k:1.3},
+    {id:'returns',nm:'Возвраты',k:0.9},
+    {id:'cancel',nm:'Обработка отмен',k:0.6}
   ],shiftTypes:[
     {id:'morning',nm:'Утро',start:'06:00',end:'14:00',c:'#FF9F0A'},
     {id:'day',nm:'День',start:'09:00',end:'21:00',c:'#0A84FF'},
@@ -2001,6 +2011,16 @@ function wkDelStype(i){
   c.shiftTypes.splice(i,1);
   DB.workCfg=c;save();
   wkOpenCfg();
+}
+function wkMigrateTypes(){
+  const NM={intake:'Приём поставки',issue:'Выдача заказов',payment:'Проведение оплаты',refusal:'Обработка отказов',repack:'Переупаковка',returns:'Возвраты',cancel:'Обработка отмен'};
+  const OR=['intake','issue','payment','refusal','repack','returns','cancel'];
+  const c=DB.workCfg;if(!c||!c.types||!c.types.length)return;
+  const ord=function(x){const i=OR.indexOf(x);return i<0?900+i:0+i;};
+  let ch=false;
+  c.types.forEach(function(t){if(NM[t.id]&&t.nm!==NM[t.id]){t.nm=NM[t.id];ch=true;}});
+  c.types.sort(function(a,b){return ord(a.id)-ord(b.id);});
+  if(ch)save();
 }
 function wkToday(){const n=new Date();wkY=n.getFullYear();wkM=n.getMonth();renderWork();}
 var wkSwipeInit=false;
