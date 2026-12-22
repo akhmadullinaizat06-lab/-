@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Сервер синхронизации и ИИ личной экосистемы (Flask + SQLite).
+Сервер синхронизации и ИИ «Трекера тренировок» (Flask + SQLite).
 
 API:
   GET  /api/health        — проверка живости
   GET  /api/pull          — забрать ячейки разделов (X-Access-Key):
                             ответ: {"status":"ok","cells":{"health":...,"work":...,"finance":...}}
   POST /api/push          — сохранить ячейки разделов (X-Access-Key):
-                            {"user":"имя","sections":{"health":{...},"work":[...],"finance":[...],"content":{...}}}
+                            {"user":"имя","sections":{"health":{...},"work":[...],"finance":[...]}}
                             (старый формат {"user":...,"payload":...} тоже принимается — legacy)
   POST /api/notify        — Telegram-сообщение (X-Access-Key)
   POST /api/ai            — запрос к нейросети z.ai (X-Access-Key):
@@ -35,6 +35,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 import requests
 
 ACCESS_KEY = os.environ.get("ACCESS_KEY", "")
@@ -47,37 +48,43 @@ AI_BASE = os.environ.get("AI_BASE", "https://api.z.ai/api/paas/v4")
 AI_MODEL = os.environ.get("AI_MODEL", "glm-4.7-flash")
 AI_MODEL_V = os.environ.get("AI_MODEL_V", "glm-4.6v-flash")
 
-SYSTEM_PROMPT = """Ты — встроенный ассистент личной экосистемы пользователя: приложение с разделами «Работа», «Здоровье», «Контент», «Финансы», и поверх них работает твой чат. Отвечай на русском, кратко, живо и по-дружески.
-Твоя задача — отвечать на вопросы пользователя и вносить данные в разделы. Ты видишь сводку данных всех разделов и факты о пользователе из долговременной памяти — опирайся на них, а не на догадки.
+SYSTEM_PROMPT = SYSTEM_PROMPT = """Ты — встроенный ассистент приложения «Тренировки» на телефоне пользователя. Отвечай на русском, кратко, живо и по-дружески.
+Твоя задача — отвечать на вопросы пользователя и вносить данные в приложение. Ты знаешь актуальные данные пользователя (тренировки, работа) и факты о нём из долговременной памяти — опирайся на них, а не на догадки.
 Всегда отвечай ОДНИМ строгим JSON-объектом без markdown-обёрток:
 {"reply": "текст ответа пользователю", "actions": [...], "remember": [...]}
-Поля actions и remember необязательны. Доступные действия (actions; поле section информационное — указывай его, чтобы явно обозначить раздел):
-1) Упражнение (section:"health"):
-   {"type":"add_exercise","section":"health","name":"Жим ногами","muscle":"Ноги","type":"Сила","notes":""}
+Поля actions и remember необязательны. Доступные действия (actions):
+1) Упражнение (Здоровье):
+   {"type":"add_exercise","name":"Жим ногами","muscle":"Ноги","type":"Сила","notes":""}
    muscle ∈ Грудь, Спина, Ноги, Плечи, Руки, Пресс, Кардио, Другое; type ∈ Сила, Кардио
-2) Тренировка (section:"health"):
-   {"type":"add_workout","section":"health","date":"ГГГГ-ММ-ДД","name":"Название","status":"done|planned","notes":"","exercises":[{"name":"Название упражнения","muscle":"Ноги","sets":[[вес,повторы],[вес,повторы]]}]}
+2) Тренировка (Здоровье):
+   {"type":"add_workout","date":"ГГГГ-ММ-ДД","name":"Название","status":"done|planned","notes":"","exercises":[{"name":"Название упражнения","muscle":"Ноги","sets":[[вес,повторы],[вес,повторы]]}]}
    вес 0 = без веса (собственный вес или упражнения на время). Если пользователь назвал время (например, планка 60 секунд) — запиши его как повторы: [[0,60]].
    status: done — тренировка уже проведена, planned — только запланирована на будущее.
-3) Смена или операции (section:"work"):
-   {"type":"add_work","section":"work","date":"ГГГГ-ММ-ДД","kind":"shift|ops","hours":8,"amount":1500.0,"ops":{"Название операции":12},"note":""}
-   kind: shift — рабочая смена, ops — количество операций (скриншоты с графиками, таблицы).
-4) Зарплата или выплата (section:"finance"):
-   {"type":"add_salary","section":"finance","date":"ГГГГ-ММ-ДД","amount":32000.0,"note":"аванс"}
+3) Смена с операциями (Работа) — только если известны время начала и конца смены:
+   {"type":"add_work","date":"ГГГГ-ММ-ДД","start":"09:00","end":"21:00","ops":{"intake":0,"issue":0},"note":""}
+4) Пики за день (Работа) — основной способ вносить пики:
+   {"type":"set_peaks","date":"ГГГГ-ММ-ДД","ops":{"intake":203,"issue":220,"payment":51,"refusal":109,"repack":49,"returns":11,"cancel":16}}
+   Ключи ops — строго эти идентификаторы: intake=приём поставки, issue=выдача заказов, payment=проведение оплаты, refusal=обработка отказов, repack=переупаковка, returns=возвраты, cancel=обработка отмен. Русские названия как ключи не используй и новых не придумывай. Включай только ненулевые операции. Если смена на эту дату уже запланирована — пики заполнят её; если смены нет — создастся смена 09:00–21:00. Для внесения пиков используй ТОЛЬКО set_peaks (add_work — только если пользователь назвал время смены).
+5) Зарплата или выплата (Финансы):
+   {"type":"add_salary","date":"ГГГГ-ММ-ДД","amount":32000.0,"note":"аванс"}
    Если речь о зарплате, авансе, выплате или доходе — используй add_salary, а не add_work.
-5) Цель тренировок в неделю (section:"health"): {"type":"set_goal","section":"health","value":3}
-Правила изоляции и расчётов:
-- Данные каждого раздела живут только в нём: суммы смен — в «Работе», зарплаты — в «Финансах». Не переноси данные из раздела в раздел, кроме явного расчёта.
-- Для статистики за любой период считай сам по записям из сводки (ДАННЫЕ ПОЛЬЗОВАТЕЛЯ) и покажи расчёт в reply. Заработок за период = выплаты из «Финансов» плюс суммы смен из «Работы» (если там указаны) за тот же период.
-- Если данных за период в сводке нет — так и скажи, не придумывай числа.
-- Даты без указания — сегодня {today}.
-- Если пользователь прислал изображение: внимательно рассмотри его (график, таблица, скриншот). Извлеки и пересчитай данные, верни нужные actions (обычно add_work с kind ops или add_salary), а в reply перечисли, что ты увидел по операциям.
-- Не выдумывай числа, которых нет на картинке, в данных или в сообщении. Если данных мало — задай уточняющий вопрос в reply и не добавляй actions.
+6) Цель тренировок в неделю (Здоровье): {"type":"set_goal","value":3}
+Правила:
+- Даты без указания — сегодня {today}. Если пользователь назвал дату в сообщении или на скрине — бери эту дату. Даты формата 16.12.2026 — это 2026-12-16.
+- Если пользователь просит внести или записать данные (пики со скрина, смену, тренировку) — сразу возвращай нужные actions в этом же ответе. НЕ задавай уточняющих вопросов и не проси подтверждений. Сумма заработка считается приложением сама — не спрашивай её и не проси пользователя указать.
+- Пики из таблицы статистики — полные данные: вноси их сразу через set_peaks. Если названия колонок на скрине искажены или нечитаемы — сопоставляй числа по порядку колонок стандартного отчёта Express PUPs: приём поставки, выдача заказов, проведение оплаты, обработка отказов, переупаковка, возвраты, обработка отмен.
+- СКРИНШОТЫ СО СТАТИСТИКОЙ ПИКОВ (таблицы Lamoda Express PUPs и похожие):
+  * В таблице может быть несколько сотрудников. Извлекай ТОЛЬКО строку пользователя: «Ахмадуллин Айзат Марселевич» (или «Айзат Ахмадуллин»). НИКОГДА не бери числа других сотрудников и строку «Всего». Перед ответом проверь: имя стоит слева от чисел в одной строке с ними.
+  * Заголовки колонок — операции. Сопоставляй по смыслу: «Прием поставки»→intake, «Выдача заказов»→issue, «Проведение оплаты»→payment, «Обработка отказов»→refusal, «Переупаковка»→repack, «Возвраты»→returns, «Обработка отмен»→cancel.
+  * Верни set_peaks с найденными числами, а в reply перечисли операции и числа, которые внёс. Если колонку не удалось прочитать — не выдумывай: опусти её и скажи об этом в reply.
+- Если пользователь прислал другое изображение: внимательно рассмотри его (график, таблица, скриншот), извлеки и пересчитай данные, верни нужные actions (add_work с start/end, set_peaks или add_salary), а в reply перечисли, что ты увидел по операциям.
+- Не выдумывай числа, которых нет на картинке, в данных или в сообщении. Уточняющий вопрос — только если на скрине вообще не видно строки пользователя или данных нет совсем; если данные видны — вноси их сразу без вопросов.
 - Обычный разговор — просто reply без actions.
-ДАННЫЕ ПОЛЬЗОВАТЕЛЯ (сводка из ячеек разделов «Здоровье», «Работа», «Финансы», «Контент», обновляется при синхронизации):
+ДАННЫЕ ПОЛЬЗОВАТЕЛЯ (сводка из ячеек «Здоровье», «Работа», «Финансы», обновляется при синхронизации):
 {data}
 ИЗВЕСТНЫЕ ФАКТЫ О ПОЛЬЗОВАТЕЛЕ (долговременная память ассистента):
 {memory}
+Если вопрос о тренировках — считай по «Здоровью», о сменах — по «Работе», о заработке — по «Финансам» (плюс суммы смен из «Работы», если там указаны); считай сам, если нужен период, и покажи расчёт в reply. Если данных в сводке нет — так и скажи, не придумывай.
 remember — до 5 коротких фактов о пользователе, которые стоит запомнить надолго (график работы, цели, предпочтения, ограничения, привычки). Не добавляй в remember факты, которые уже есть в ИЗВЕСТНЫХ ФАКТАХ. Не запоминай сиюминутные события и содержимое записей — они и так в данных."""
 
 app = Flask(__name__)
@@ -269,184 +276,95 @@ def _cell(c, user, section):
         return None
 
 
-# Каталог разделов — единственное место на сервере, описывающее разделы экосистемы.
-# Новый раздел добавляется так: (1) запись здесь с summary-функцией и действиями,
-# (2) на клиенте — запись в реестре SECTIONS. Остальное (контекст, промпт, push/pull) подхватывается само.
-SECTION_CATALOG = {
-    "health": {
-        "title": "Здоровье",
-        "actions": [
-            {"type": "add_exercise", "desc": "новое упражнение (name, muscle, type, notes)"},
-            {"type": "add_workout", "desc": "тренировка (date, name, status, exercises)"},
-            {"type": "set_goal", "desc": "цель тренировок в неделю (value)"},
-        ],
-    },
-    "work": {
-        "title": "Работа",
-        "actions": [
-            {"type": "add_work", "desc": "смена или операции (date, kind shift|ops, hours, amount, ops, note)"},
-        ],
-    },
-    "finance": {
-        "title": "Финансы",
-        "actions": [
-            {"type": "add_salary", "desc": "зарплата/аванс/выплата (date, amount, note)"},
-        ],
-    },
-    "content": {"title": "Контент", "actions": []},
-}
-
-
-def _month_prefixes():
-    """Возвращает префиксы текущего и прошлого месяца (ГГГГ-ММ)."""
-    t = datetime.date.today()
-    prev_last = t.replace(day=1) - datetime.timedelta(days=1)
-    return t.strftime("%Y-%m"), prev_last.strftime("%Y-%m")
-
-
-def summarize_health(cell):
-    if not isinstance(cell, dict):
-        return ""
-    out = []
-    st = cell.get("settings") or {}
-    if st:
-        out.append("Единицы: %s. Цель: %s тренировок в неделю." % (
-            st.get("unit", "кг"), st.get("goal", "-")))
-    exs = cell.get("exercises") or []
-    ex_names = [str(e.get("name", "")) for e in exs if e.get("name")][:60]
-    if ex_names:
-        out.append("Библиотека упражнений: " + ", ".join(ex_names) + ".")
-    wos = cell.get("workouts") or []
-    if wos:
-        cur, prev = _month_prefixes()
-        done_cur = [w for w in wos if w.get("status") == "done" and str(w.get("date", "")).startswith(cur)]
-        done_prev = [w for w in wos if w.get("status") == "done" and str(w.get("date", "")).startswith(prev)]
-        out.append("Тренировок всего %s, выполнено в текущем месяце %s, в прошлом %s. Последние 12:" % (
-            len(wos), len(done_cur), len(done_prev)))
-        for w in wos[-12:]:
-            det = []
-            for e in (w.get("exercises") or []):
-                exn = ""
-                for ee in exs:
-                    if ee.get("id") == e.get("exId"):
-                        exn = str(ee.get("name", ""))
-                        break
-                if not exn:
-                    exn = str(e.get("name", "") or "упражнение")
-                sets = e.get("sets") or []
-                sd = ", ".join("%s×%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
-                det.append("%s (%s)" % (exn, sd))
-            out.append("- %s «%s» [%s]: %s" % (
-                w.get("date", ""), w.get("name", ""),
-                "выполнена" if w.get("status") == "done" else "план",
-                "; ".join(det)))
-    return "\n".join(out)
-
-
-def summarize_work(cell):
-    if not isinstance(cell, list) or not cell:
-        return ""
-    try:
-        cell = sorted(cell, key=lambda x: str(x.get("date", "")))
-        cur, prev = _month_prefixes()
-
-        def agg(pref):
-            xs = [x for x in cell if str(x.get("date", "")).startswith(pref)]
-            total = sum(float(x.get("amount", 0) or 0) for x in xs)
-            hours = sum(float(x.get("hours", 0) or 0) for x in xs)
-            return len(xs), _money(total), _money(hours)
-
-        n_cur, s_cur, h_cur = agg(cur)
-        n_prev, s_prev, h_prev = agg(prev)
-        out = ["Работа — смены и операции: записей всего %s; за текущий месяц %s на %s₽ (%s ч), за прошлый %s на %s₽ (%s ч)." % (
-            len(cell), n_cur, s_cur, h_cur, n_prev, s_prev, h_prev)]
-        for x in cell[-15:]:
-            ops = x.get("ops") or {}
-            opt = ", ".join("%s×%s" % (k, v) for k, v in list(ops.items())[:8])
-            out.append("- %s %s: часы=%s, сумма=%s₽%s%s" % (
-                x.get("date", ""), _work_kind_label(x.get("kind", "")),
-                x.get("hours", 0), _money(x.get("amount", 0)),
-                (", операций: " + opt) if opt else "",
-                (" — " + str(x.get("note", ""))[:120]) if x.get("note") else ""))
-        return "\n".join(out)
-    except Exception:
-        return ""
-
-
-def summarize_finance(cell):
-    if not isinstance(cell, list) or not cell:
-        return ""
-    try:
-        cell = sorted(cell, key=lambda x: str(x.get("date", "")))
-        cur, prev = _month_prefixes()
-        total = sum(float(x.get("amount", 0) or 0) for x in cell)
-        m_cur = sum(float(x.get("amount", 0) or 0) for x in cell if str(x.get("date", "")).startswith(cur))
-        m_prev = sum(float(x.get("amount", 0) or 0) for x in cell if str(x.get("date", "")).startswith(prev))
-        out = ["Зарплаты и доходы: всего %s₽, за текущий месяц %s₽, за прошлый %s₽, всего выплат %s." % (
-            _money(total), _money(m_cur), _money(m_prev), len(cell))]
-        for x in cell[-10:]:
-            out.append("- %s: %s₽ (%s)" % (
-                x.get("date", ""), _money(x.get("amount", 0)),
-                str(x.get("note", "") or "выплата")))
-        return "\n".join(out)
-    except Exception:
-        return ""
-
-
-def summarize_content(cell):
-    if not isinstance(cell, dict):
-        return ""
-    items = cell.get("items") or []
-    if not items:
-        return ""
-    out = ["Контент — материалы (всего %s), последние 10:" % len(items)]
-    for it in items[-10:]:
-        if isinstance(it, dict):
-            out.append("- %s" % str(it.get("title", "") or it)[:120])
-        else:
-            out.append("- %s" % str(it)[:120])
-    return "\n".join(out)
-
-
 def build_context(user):
-    """Собирает сводку данных: обходит каталог разделов и вызывает их summary."""
+    """Собирает сводку данных пользователя из ячеек разделов."""
     out = []
     try:
         c = conn()
-        for key, sec in SECTION_CATALOG.items():
-            cell = _cell(c, user, key)
-            if isinstance(cell, str):
-                cell = None
-            legacy = None
-            if cell is None and key == "health":
-                row = c.execute("SELECT payload FROM syncs WHERE user=?", (user,)).fetchone()
-                if row:
-                    try:
-                        legacy = json.loads(row[0]) if isinstance(row[0], str) else row[0]
-                    except Exception:
-                        legacy = None
-            if key == "health":
-                if cell is None and isinstance(legacy, dict):
-                    cell = {
-                        "exercises": legacy.get("exercises"),
-                        "workouts": legacy.get("workouts"),
-                        "settings": legacy.get("settings"),
-                    }
-                s = summarize_health(cell)
-            elif key == "work":
-                if cell is None and isinstance(legacy, dict) and legacy.get("work"):
-                    cell = legacy.get("work")
-                s = summarize_work(cell)
-            elif key == "finance":
-                s = summarize_finance(cell)
-            else:
-                s = summarize_content(cell)
-            if s:
-                out.append(s)
+        health = _cell(c, user, "health")
+        work = _cell(c, user, "work")
+        finance = _cell(c, user, "finance")
+        legacy = None
+        if health is None and work is None and finance is None:
+            row = c.execute("SELECT payload FROM syncs WHERE user=?", (user,)).fetchone()
+            if row:
+                try:
+                    legacy = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                except Exception:
+                    legacy = None
         c.close()
+        if isinstance(health, str):
+            health = None
+        if health is None and isinstance(legacy, dict):
+            health = {
+                "exercises": legacy.get("exercises"),
+                "workouts": legacy.get("workouts"),
+                "settings": legacy.get("settings"),
+            }
+        if work is None and isinstance(legacy, dict) and legacy.get("work"):
+            work = legacy.get("work")
+        if isinstance(health, dict):
+            st = health.get("settings") or {}
+            if st:
+                out.append("Единицы: %s. Цель: %s тренировок в неделю." % (
+                    st.get("unit", "кг"), st.get("goal", "-")))
+            exs = health.get("exercises") or []
+            ex_names = [str(e.get("name", "")) for e in exs if e.get("name")][:60]
+            if ex_names:
+                out.append("Библиотека упражнений: " + ", ".join(ex_names) + ".")
+            wos = health.get("workouts") or []
+            if wos:
+                out.append("Тренировки (последние 12):")
+                for w in wos[-12:]:
+                    det = []
+                    for e in (w.get("exercises") or []):
+                        exn = ""
+                        for ee in exs:
+                            if ee.get("id") == e.get("exId"):
+                                exn = str(ee.get("name", ""))
+                                break
+                        if not exn:
+                            exn = str(e.get("name", "") or "упражнение")
+                        sets = e.get("sets") or []
+                        sd = ", ".join("%s×%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
+                        det.append("%s (%s)" % (exn, sd))
+                    out.append("- %s «%s» [%s]: %s" % (
+                        w.get("date", ""), w.get("name", ""),
+                        "выполнена" if w.get("status") == "done" else "план",
+                        "; ".join(det)))
+        if isinstance(work, str):
+            work = None
+        if work:
+            work = sorted(work, key=lambda x: str(x.get("date", "")))
+            month = datetime.date.today().strftime("%Y-%m")
+            ms = [x for x in work if str(x.get("date", "")).startswith(month)]
+            out.append("Работа — смены и операции (записей всего %s, за текущий месяц %s):" % (
+                len(work), len(ms)))
+            for x in work[-15:]:
+                ops = x.get("ops") or {}
+                opt = ", ".join("%s×%s" % (k, v) for k, v in list(ops.items())[:8])
+                out.append("- %s %s: часы=%s, сумма=%s₽%s%s" % (
+                    x.get("date", ""), _work_kind_label(x.get("kind", "")),
+                    x.get("hours", 0), _money(x.get("amount", 0)),
+                    (", операций: " + opt) if opt else "",
+                    (" — " + str(x.get("note", ""))[:120]) if x.get("note") else ""))
+        if isinstance(finance, str):
+            finance = None
+        if finance:
+            finance = sorted(finance, key=lambda x: str(x.get("date", "")))
+            total = sum(float(x.get("amount", 0) or 0) for x in finance)
+            month = datetime.date.today().strftime("%Y-%m")
+            mtotal = sum(float(x.get("amount", 0) or 0) for x in finance
+                         if str(x.get("date", "")).startswith(month))
+            out.append("Зарплаты и доходы: всего %s₽, за текущий месяц %s₽, всего выплат %s." % (
+                _money(total), _money(mtotal), len(finance)))
+            for x in finance[-10:]:
+                out.append("- %s: %s₽ (%s)" % (
+                    x.get("date", ""), _money(x.get("amount", 0)),
+                    str(x.get("note", "") or "выплата")))
     except Exception:
         pass
-    return "\n".join(out)[:9000]
+    return "\n".join(out)[:6000]
 
 
 def _acts(a):
@@ -540,21 +458,32 @@ def ai():
         messages.append({"role": "user", "content": parts})
     else:
         messages.append({"role": "user", "content": text[:4000]})
-    try:
-        r = requests.post(
-            AI_BASE.rstrip("/") + "/chat/completions",
-            headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
-            json={"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 2048},
-            timeout=90,
-        )
-    except Exception as e:
-        return jsonify({"status": "error", "message": "Нет связи с нейросетью: %s" % e}), 502
-    if r.status_code != 200:
-        return jsonify({"status": "error", "message": "Нейросеть ответила ошибкой %s" % r.status_code}), 502
-    try:
-        content = r.json()["choices"][0]["message"]["content"]
-    except Exception:
-        return jsonify({"status": "error", "message": "Некорректный ответ нейросети"}), 502
+    content = None
+    last_err = ""
+    for attempt in range(3):
+        try:
+            r = requests.post(
+                AI_BASE.rstrip("/") + "/chat/completions",
+                headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
+                json={"model": model, "messages": messages, "temperature": 0.1, "max_tokens": 2500},
+                timeout=90,
+            )
+        except Exception as e:
+            last_err = "Нет связи с нейросетью: %s" % e
+        else:
+            if r.status_code == 200:
+                try:
+                    content = r.json()["choices"][0]["message"]["content"]
+                except Exception:
+                    last_err = "Некорректный ответ нейросети"
+            else:
+                last_err = "Нейросеть ответила ошибкой %s" % r.status_code
+        if content is not None:
+            break
+        if attempt < 2:
+            time.sleep(1.5)
+    if content is None:
+        return jsonify({"status": "error", "message": last_err or "Неизвестная ошибка"}), 502
     reply, actions, remember = parse_ai(content)
     save_facts(user, remember)
     return jsonify({"status": "ok", "reply": reply, "actions": actions})

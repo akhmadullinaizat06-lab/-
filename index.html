@@ -653,24 +653,14 @@ const SECTIONS={
         else{DB.work.push(rec);parts.push('смена '+t0+'–'+t1);}
         return;
       }
+      const opsN=wkNormOps(a.ops||{});
+      if(Object.keys(opsN).length){wkApplyPeaks(d,a.ops,parts);return;}
       DB.work.push({id:uid(),date:d,kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
       parts.push('запись о работе');
     }},
     set_peaks:{label:'пики за день',run:function(a,parts){
-      if(!DB.work)DB.work=[];
       const d=(a.date||iso(new Date())).slice(0,10);
-      const ops={};Object.keys(a.ops||{}).forEach(function(k){const n=Number(a.ops[k])||0;if(n>0)ops[k]=n;});
-      if(!Object.keys(ops).length){parts.push('пики не распознаны');return;}
-      const i=DB.work.findIndex(function(w){return w.kind==='shift'&&w.date===d;});
-      if(i<0){
-        const c=wkCalc({start:'09:00',end:'21:00',ops:ops});
-        DB.work.push({id:uid(),date:d,kind:'shift',typeId:wkGuessType('09:00','21:00'),start:'09:00',end:'21:00',hours:c.hours,ops:ops,note:'',done:true,amount:+c.net.toFixed(2)});
-        parts.push('пики на '+d+', смена 09:00–21:00, на руки '+wkMoney(c.net));
-      }else{
-        const s=DB.work[i];s.ops=ops;s.done=true;const c=wkCalc(s);s.hours=c.hours;s.amount=+c.net.toFixed(2);
-        parts.push('пики за '+fmtDateFull(d)+', на руки '+wkMoney(c.net));
-      }
-      save();renderWork();
+      wkApplyPeaks(d,a.ops,parts);
     }}
   }},
   finance:{title:'Финансы',cell:'finance',render:function(){},actions:{
@@ -1328,7 +1318,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='3.8';
+const APP_VERSION='3.9';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1453,27 +1443,41 @@ function aiSendBtn(){
   }
   aiSend();
 }
-function aiSubmit(text,img){
-  aiCommandsHide();
-  aiMsgs.push({role:'user',text:text,img:img||null,ts:Date.now()});
+function aiSubmit(text,img,attempt){
+  attempt=attempt||0;
+  if(!attempt){
+    aiCommandsHide();
+    aiMsgs.push({role:'user',text:text,img:img||null,ts:Date.now()});
+    lastSend={text:text,img:img||null};
+    aiSave();
+    const box=document.getElementById('ai-input');
+    if(box){box.value='';aiGrow(box);}
+    aiImg=null;
+    const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
+    try{localStorage.removeItem('aiDraft');}catch(e){}
+    aiInputSync();
+  }
   aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
-  lastSend={text:text,img:img||null};
-  aiSave();
-  const box=document.getElementById('ai-input');
-  if(box){box.value='';aiGrow(box);}
-  aiImg=null;
-  const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
-  try{localStorage.removeItem('aiDraft');}catch(e){}
-  aiInputSync();
   renderAssistant();
   const c=srvCfg();
   const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   aiCtl=ctl;
-  if(ctl)setTimeout(function(){try{ctl.abort('timeout');}catch(e){}},30000);
+  if(ctl)setTimeout(function(){try{ctl.abort('timeout');}catch(e){}},60000);
+  const retry=function(){
+    if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
+    setTimeout(function(){
+      aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
+      aiSave();renderAssistant();
+      aiSubmit(text,img,attempt+1);
+    },1500);
+  };
   fetch(c.url+'/api/ai',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',text:text,image:img||'',history:aiHistory()}),signal:ctl?ctl.signal:undefined})
     .then(r=>r.json()).then(j=>{
       if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
-      if(j.status!=='ok'){aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка'),err:true,ts:Date.now()});aiSave();renderAssistant();return;}
+      if(j.status!=='ok'){
+        if(attempt<1&&!/Ключ/i.test(j.message||'')){retry();return;}
+        aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка'),err:true,ts:Date.now()});aiSave();renderAssistant();return;
+      }
       const parts=aiDoActions(j.actions||[]);
       aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts,ts:Date.now()});
       aiSave();renderAssistant();
@@ -1481,11 +1485,17 @@ function aiSubmit(text,img){
     })
     .catch(function(e){
       if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
-      const offline=(navigator.onLine===false);
       if(e&&(e.name==='AbortError'||e.reason)){
-        if(e.reason==='timeout')aiMsgs.push({role:'ai',text:'Сервер не ответил за 30 секунд. Проверь сервер и попробуй ещё раз.',err:true,ts:Date.now()});
-        aiSave();renderAssistant();return;
+        if(e.reason==='cancel'){aiSave();renderAssistant();return;}
+        if(e.reason==='timeout'){
+          if(attempt<1){retry();return;}
+          aiMsgs.push({role:'ai',text:'Сервер не ответил за минуту. Попробуй ещё раз.',err:true,ts:Date.now()});aiSave();renderAssistant();return;
+        }
+        if(attempt<1){retry();return;}
+        aiMsgs.push({role:'ai',text:'Нет подключения к сети',err:true,ts:Date.now()});aiSave();renderAssistant();return;
       }
+      if(attempt<1){retry();return;}
+      const offline=(navigator.onLine===false);
       aiMsgs.push({role:'ai',text:offline?'Нет подключения к сети':'Сервер недоступен',err:true,ts:Date.now()});
       aiSave();renderAssistant();
     });
@@ -2021,6 +2031,42 @@ function wkMigrateTypes(){
   c.types.forEach(function(t){if(NM[t.id]&&t.nm!==NM[t.id]){t.nm=NM[t.id];ch=true;}});
   c.types.sort(function(a,b){return ord(a.id)-ord(b.id);});
   if(ch)save();
+}
+function wkNormOps(raw){
+  const c=wkCfg();const byId={};c.types.forEach(function(t){byId[t.id]=t;});
+  const SYN={intake:['приём','прием','приёмк','приемк','поставки','поступ'],issue:['выдача','выдач','визуал'],payment:['оплат','платеж','платёж'],refusal:['отказ'],repack:['переупаковк','репакинг'],returns:['возврат'],cancel:['отмен','сняти']};
+  const OR=['intake','issue','payment','refusal','repack','returns','cancel'];
+  const out={};const keys=Object.keys(raw||{});let ok=0;const unk=[];
+  keys.forEach(function(k){
+    const n=Number(raw[k])||0;if(!n)return;
+    const s=String(k).toLowerCase();let id=null,best=-1;
+    if(byId[s])id=s;
+    else{OR.forEach(function(tid){(SYN[tid]||[]).forEach(function(w){const p=s.indexOf(w);if(p>=0&&w.length>best){best=w.length;id=tid;}});});}
+    if(id){out[id]=(out[id]||0)+n;ok++;}else unk.push(k);
+  });
+  if(unk.length&&ok>=1&&keys.length>=4){
+    const free=OR.filter(function(t){return !(t in out);});
+    unk.forEach(function(k,i){const n=Number(raw[k])||0;if(n&&free[i])out[free[i]]=n;});
+  }
+  if(ok<2&&!Object.keys(out).length&&keys.length===OR.length){
+    OR.forEach(function(id,i){const n=Number(raw[keys[i]])||0;if(n)out[id]=n;});
+  }
+  return out;
+}
+function wkApplyPeaks(d,raw,parts){
+  if(!DB.work)DB.work=[];
+  const ops=wkNormOps(raw);
+  if(!Object.keys(ops).length){parts.push('пики не распознаны');return;}
+  const i=DB.work.findIndex(function(w){return w.kind==='shift'&&w.date===d;});
+  if(i<0){
+    const c=wkCalc({start:'09:00',end:'21:00',ops:ops});
+    DB.work.push({id:uid(),date:d,kind:'shift',typeId:wkGuessType('09:00','21:00'),start:'09:00',end:'21:00',hours:c.hours,ops:ops,note:'',done:true,amount:+c.net.toFixed(2)});
+    parts.push('пики на '+fmtDateFull(d)+', смена 09:00–21:00, на руки '+wkMoney(c.net));
+  }else{
+    const s=DB.work[i];s.ops=ops;s.done=true;const c=wkCalc(s);s.hours=c.hours;s.amount=+c.net.toFixed(2);
+    parts.push('пики за '+fmtDateFull(d)+' ('+s.start+'–'+s.end+'), на руки '+wkMoney(c.net));
+  }
+  save();renderWork();
 }
 function wkToday(){const n=new Date();wkY=n.getFullYear();wkM=n.getMonth();renderWork();}
 var wkSwipeInit=false;
