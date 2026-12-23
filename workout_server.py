@@ -9,7 +9,6 @@ API:
   POST /api/push          — сохранить ячейки разделов (X-Access-Key):
                             {"user":"имя","sections":{"health":{...},"work":[...],"finance":[...]}}
                             (старый формат {"user":...,"payload":...} тоже принимается — legacy)
-  POST /api/notify        — Telegram-сообщение (X-Access-Key)
   POST /api/ai            — запрос к нейросети z.ai (X-Access-Key):
                             {"user": "имя", "text": "...", "image": "data:image/jpeg;base64,...",
                              "history": [{"role":"user|ai","text":"..."}]}
@@ -19,8 +18,6 @@ API:
 
 Переменные окружения (файл /etc/workout.env):
   ACCESS_KEY  — секретный ключ доступа
-  TG_TOKEN    — токен Telegram-бота (необязательно)
-  TG_CHAT     — твой Telegram ID (необязательно)
   WDB         — путь к базе (по умолчанию ./workouts.db)
   PORT        — порт (по умолчанию 8000)
   AI_KEY      — ключ API z.ai (обязателен для /api/ai)
@@ -35,13 +32,10 @@ import json
 import os
 import re
 import sqlite3
-import threading
 import time
 import requests
 
 ACCESS_KEY = os.environ.get("ACCESS_KEY", "")
-TG_TOKEN = os.environ.get("TG_TOKEN", "")
-TG_CHAT = os.environ.get("TG_CHAT", "")
 DB_PATH = os.environ.get("WDB", "workouts.db")
 
 AI_KEY = os.environ.get("AI_KEY", "")
@@ -112,10 +106,6 @@ def conn():
         "CREATE TABLE IF NOT EXISTS cells ("
         "user TEXT NOT NULL, section TEXT NOT NULL, payload TEXT NOT NULL, updated TEXT NOT NULL, "
         "PRIMARY KEY (user, section))"
-    )
-    c.execute(
-        "CREATE TABLE IF NOT EXISTS rem ("
-        "user TEXT PRIMARY KEY, cfg TEXT NOT NULL, sent TEXT NOT NULL)"
     )
     return c
 
@@ -198,150 +188,6 @@ def push():
     if not saved:
         return jsonify({"status": "error", "message": "sections или payload обязательны"}), 400
     return jsonify({"status": "ok", "saved": saved, "updated": now()})
-
-
-@app.route("/api/notify", methods=["POST"])
-def notify():
-    if not ok_key(request):
-        return jsonify({"status": "error", "message": "Ключ неверный"}), 401
-    d = request.get_json(silent=True) or {}
-    text = str(d.get("text", "")).strip()
-    if not text:
-        return jsonify({"status": "error", "message": "text обязателен"}), 400
-    if not TG_TOKEN or not TG_CHAT:
-        return jsonify({"status": "error", "message": "Telegram не настроен"}), 400
-    try:
-        r = requests.post(
-            "https://api.telegram.org/bot%s/sendMessage" % TG_TOKEN,
-            json={"chat_id": TG_CHAT, "text": text},
-            timeout=5,
-        )
-        return jsonify({"status": "sent" if r.status_code == 200 else "error"})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
-
-
-@app.route("/api/rem/cfg", methods=["GET", "POST"])
-def rem_cfg():
-    """Настройки напоминаний о пиках (хранятся на сервере, слать будет шедулер)."""
-    if not ok_key(request):
-        return jsonify({"status": "error", "message": "Ключ неверный"}), 401
-    c = conn()
-    if request.method == "GET":
-        user = (request.args.get("user") or "").strip()
-        if not user:
-            c.close()
-            return jsonify({"status": "error", "message": "user обязателен"}), 400
-        row = c.execute("SELECT cfg FROM rem WHERE user=?", (user,)).fetchone()
-        cfg = {}
-        if row:
-            try:
-                cfg = json.loads(row[0]) if isinstance(row[0], str) else (row[0] or {})
-            except Exception:
-                cfg = {}
-        c.close()
-        return jsonify({"status": "ok", "cfg": {"on": bool(cfg.get("on")), "times": cfg.get("times") or []}})
-    d = request.get_json(silent=True) or {}
-    user = str(d.get("user") or "").strip()
-    if not user:
-        c.close()
-        return jsonify({"status": "error", "message": "user обязателен"}), 400
-    times = []
-    for x in (d.get("times") or []):
-        s = str(x).strip()
-        m = re.match(r"^(\d{1,2}):(\d{2})$", s)
-        if m:
-            times.append("%02d:%s" % (int(m.group(1)) % 24, m.group(2)))
-    times = sorted(set(times))[:6]
-    cfg = {"on": bool(d.get("on")), "times": times, "tz": int(d.get("tz") or 0)}
-    row = c.execute("SELECT sent FROM rem WHERE user=?", (user,)).fetchone()
-    sent = row[0] if row else "{}"
-    cj = json.dumps(cfg, ensure_ascii=False)
-    c.execute(
-        "INSERT INTO rem(user,cfg,sent) VALUES(?,?,?) "
-        "ON CONFLICT(user) DO UPDATE SET cfg=?",
-        (user, cj, sent, cj),
-    )
-    c.commit()
-    c.close()
-    return jsonify({"status": "ok", "cfg": {"on": cfg["on"], "times": times}})
-
-
-def rem_tick():
-    """Проверяет настройки напоминаний и шлёт Telegram-сообщение, если пора."""
-    if not TG_TOKEN or not TG_CHAT:
-        return
-    utc = datetime.datetime.utcnow()
-    c = conn()
-    rows = c.execute("SELECT user, cfg, sent FROM rem").fetchall()
-    dirty = False
-    for user, cfgs, sents in rows:
-        try:
-            cfg = json.loads(cfgs) if isinstance(cfgs, str) else (cfgs or {})
-        except Exception:
-            cfg = {}
-        if not cfg.get("on"):
-            continue
-        try:
-            sent = json.loads(sents) if isinstance(sents, str) else (sents or {})
-        except Exception:
-            sent = {}
-        tz = int(cfg.get("tz") or 0)
-        local = utc - datetime.timedelta(minutes=tz)
-        if local.weekday() >= 5:
-            continue  # суббота/воскресенье — не напоминать
-        hhmm = local.strftime("%H:%M")
-        today = local.strftime("%Y-%m-%d")
-        if hhmm not in (cfg.get("times") or []):
-            continue
-        if hhmm in (sent.get(today) or []):
-            continue
-        has_shift = False
-        try:
-            row = c.execute("SELECT payload FROM cells WHERE user=? AND section='work'", (user,)).fetchone()
-            if row:
-                work = json.loads(row[0]) if isinstance(row[0], str) else (row[0] or [])
-                for w in (work if isinstance(work, list) else []):
-                    if w.get("kind") == "shift" and str(w.get("date", "")) == today:
-                        peaks = 0
-                        for v in (w.get("ops") or {}).values():
-                            try:
-                                peaks += v
-                            except Exception:
-                                pass
-                        if not w.get("done") and peaks == 0:
-                            has_shift = True
-                            break
-        except Exception:
-            pass
-        if not has_shift:
-            continue
-        try:
-            requests.post(
-                "https://api.telegram.org/bot%s/sendMessage" % TG_TOKEN,
-                json={"chat_id": TG_CHAT, "text": "⏰ Не забудь внести пики за сегодня! Открой «Работу» в трекере и отметь операции."},
-                timeout=6,
-            )
-        except Exception:
-            pass
-        sent.setdefault(today, []).append(hhmm)
-        if len(sent) > 14:
-            for k in sorted(sent.keys())[:-14]:
-                del sent[k]
-        c.execute("UPDATE rem SET sent=? WHERE user=?", (json.dumps(sent, ensure_ascii=False), user))
-        dirty = True
-    if dirty:
-        c.commit()
-    c.close()
-
-
-def _rem_loop():
-    while True:
-        try:
-            rem_tick()
-        except Exception:
-            pass
-        time.sleep(20)
 
 
 def get_memory(user):
@@ -592,7 +438,9 @@ def ai():
         messages.append({"role": "user", "content": text[:4000]})
     content = None
     last_err = ""
-    for attempt in range(4):
+    status = None
+    for attempt in range(5):
+        r = None
         try:
             r = requests.post(
                 AI_BASE.rstrip("/") + "/chat/completions",
@@ -600,20 +448,20 @@ def ai():
                 json={"model": model, "messages": messages, "temperature": 0.1, "max_tokens": 2500},
                 timeout=90,
             )
+            status = r.status_code
         except Exception as e:
             last_err = "Нет связи с нейросетью: %s" % e
-        else:
-            if r.status_code == 200:
-                try:
-                    content = r.json()["choices"][0]["message"]["content"]
-                except Exception:
-                    last_err = "Некорректный ответ нейросети"
-            else:
-                last_err = "Нейросеть ответила ошибкой %s" % r.status_code
+        if r is not None and status == 200:
+            try:
+                content = r.json()["choices"][0]["message"]["content"]
+            except Exception:
+                last_err = "Некорректный ответ нейросети"
+        elif r is not None:
+            last_err = "Нейросеть ответила ошибкой %s" % status
         if content is not None:
             break
-        if attempt < 3:
-            time.sleep(6 if r.status_code == 429 else 1.5)
+        if attempt < 4:
+            time.sleep([3, 6, 10, 14][attempt] if status == 429 else 1.5)
     if content is None:
         return jsonify({"status": "error", "message": last_err or "Неизвестная ошибка"}), 502
     reply, actions, remember = parse_ai(content)
@@ -622,5 +470,4 @@ def ai():
 
 
 if __name__ == "__main__":
-    threading.Thread(target=_rem_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))

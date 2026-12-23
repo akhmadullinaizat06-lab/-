@@ -502,15 +502,6 @@ input.wk-time:focus{border-color:var(--blue)}
       <div class="ios-row tappable" onclick="syncPush(false)"><div>Отправить на сервер</div><span class="chev">›</span></div>
       <div class="ios-row tappable" onclick="syncPull(false)"><div>Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><div>Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
-      <div class="ios-row tappable" onclick="sendWeekly()"><div>Отправить сводку недели</div><span class="chev">›</span></div>
-    </div>
-    <div class="sec-label">Напоминания</div>
-    <div class="ios-group">
-      <div class="ios-row"><div>Включить напоминания</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="remToggle(this.checked)"><span class="tk"></span></label></div>
-      <div class="ios-row"><div>Время (можно несколько)</div><div id="rem-times" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
-      <div class="ios-row"><div>Добавить время</div><div style="display:flex;gap:6px;align-items:center"><input id="rem-time" class="ios-input" type="time" value="20:30" style="width:110px" onchange="remTimeAdd()"><button class="chip" onclick="remTimeAdd()">＋</button></div></div>
-      <div class="ios-row tappable" onclick="remTest()"><div>Проверить сейчас (Telegram)</div><span class="chev">›</span></div>
-      <div class="ios-row" style="flex-direction:column;align-items:flex-start"><div style="color:var(--muted);font-size:12px;line-height:1.5">Сообщения приходят в Telegram в дни твоих смен, когда пики ещё не внесены. По выходным — тишина.</div></div>
     </div>
     <div class="ver-line">Тренировки v3.1</div>
   </div>
@@ -1332,7 +1323,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.2';
+const APP_VERSION='4.3';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1476,7 +1467,7 @@ function aiSubmit(text,img,attempt){
   const c=srvCfg();
   const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   aiCtl=ctl;
-  if(ctl)setTimeout(function(){try{ctl.abort('timeout');}catch(e){}},60000);
+  if(ctl)setTimeout(function(){try{ctl.abort('timeout');}catch(e){}},120000);
   const retry=function(){
     if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
     setTimeout(function(){
@@ -2186,27 +2177,12 @@ function srvHeaders(extra){
   const h=extra||{};h['X-Access-Key']=(DB.settings&&DB.settings.sSec)||'';
   return h;
 }
-function srvNotify(text){
-  const c=srvCheck();if(!c)return;
-  fetch(c.url+'/api/notify',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:text})})
-    .then(r=>r.json()).then(j=>toast(j.ok?'Отправлено ✓':'Ошибка: '+(j.error||('HTTP '+(j.status||'')))))
-    .catch(()=>toast('Сервер недоступен'));
-}
 function serverTest(){
   const c=srvCheck();if(!c)return;
   const s=document.getElementById('srv-state');if(s)s.textContent='…';
   fetch(c.url+'/api/health',{headers:srvHeaders()})
     .then(r=>r.json()).then(j=>{if(s)s.textContent='✓';toast('Связь есть: сервер жив');})
     .catch(()=>{if(s)s.textContent='×';toast('Сервер недоступен');});
-}
-function sendWeekly(){
-  const from=new Date();from.setDate(from.getDate()-6);
-  const fromIso=iso(from),toIso=iso(new Date());
-  const done=DB.workouts.filter(w=>w.status==='done'&&w.date>=fromIso);
-  let sets=0,vol=0;
-  done.forEach(w=>{(w.exercises||[]).forEach(e=>{((e.sets)||[]).forEach(x=>{if(x.done){sets++;vol+=(+x.w||0)*(+x.r||0);}});});});
-  const txt='Тренировки, '+fmtDate(fromIso)+'–'+fmtDate(toIso)+': '+done.length+' тренировок, '+sets+' подходов, объём '+Math.round(vol)+' кг'+(done.length?' 💪':' — запланируй тренировку!');
-  srvNotify(txt);
 }
 function syncPush(silent){
   const c=srvCheck();if(!c)return;
@@ -2281,47 +2257,9 @@ function startSync(){
   const c=srvCfg();
   if(c.url&&c.user&&c.sec&&!(DB.settings&&DB.settings.sAuto===false))setTimeout(()=>syncPull(true),800);
 }
-let remCfg={on:false,times:['20:30','20:55']};
-function remRender(){
-  const c=document.getElementById('rem-on');if(c)c.checked=!!remCfg.on;
-  const box=document.getElementById('rem-times');if(!box)return;
-  box.innerHTML=remCfg.times.length?remCfg.times.map(function(t,i){return '<span class="chip" style="cursor:default">'+t+'<span style="margin-left:6px;cursor:pointer;color:var(--muted)" onclick="remTimeDel('+i+')">✕</span></span>';}).join(''):'<span style="color:var(--muted);font-size:13px">нет времён</span>';
-}
-function remLoadCfg(){
-  const c=srvCfg();
-  fetch(c.url+'/api/rem/cfg?user='+encodeURIComponent(c.user),{headers:srvHeaders({})})
-    .then(function(r){return r.json();})
-    .then(function(j){if(j.status==='ok'&&j.cfg){remCfg={on:!!j.cfg.on,times:(j.cfg.times&&j.cfg.times.length)?j.cfg.times.slice():['20:30','20:55']};remRender();}})
-    .catch(function(){});
-}
-function remSave(){
-  remRender();
-  const c=srvCfg();
-  fetch(c.url+'/api/rem/cfg',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,on:remCfg.on,times:remCfg.times,tz:new Date().getTimezoneOffset()})})
-    .catch(function(){toast('Сервер недоступен — настройки напоминаний не сохранены');});
-}
-function remToggle(on){remCfg.on=!!on;remSave();remRender();if(on)toast('Напоминания включены — в смену пришлёт Telegram');}
-function remTimeDel(i){remCfg.times.splice(i,1);remSave();}
-function remTimeAdd(){
-  const el=document.getElementById('rem-time');if(!el||!el.value)return;
-  const v=el.value.slice(0,5);
-  if(remCfg.times.indexOf(v)>=0){toast('Такое время уже есть');return;}
-  if(remCfg.times.length>=6){toast('Максимум 6 времён');return;}
-  remCfg.times.push(v);el.value='';remSave();
-}
-function remTest(){
-  const c=srvCfg();
-  toast('Отправляю...');
-  fetch(c.url+'/api/notify',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:'✅ Тест напоминаний о пиках. Всё работает!'})})
-    .then(function(r){return r.json();})
-    .then(function(j){toast(j.status==='sent'?'Отправлено в Telegram — проверь':'Не удалось отправить');})
-    .catch(function(){toast('Сервер недоступен');});
-}
 function syncRemUI(){
   const a=document.getElementById('sync-auto');
   if(a)a.checked=!(DB.settings&&DB.settings.sAuto===false);
-  remRender();
-  remLoadCfg();
 }
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
