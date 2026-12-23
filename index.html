@@ -506,8 +506,11 @@ input.wk-time:focus{border-color:var(--blue)}
     </div>
     <div class="sec-label">Напоминания</div>
     <div class="ios-group">
-      <div class="ios-row"><div>Время напоминания</div><input id="rem-time" class="ios-input" type="time" value="19:00" onchange="saveRemTime()"></div>
-      <div class="ios-row"><div>Напоминать каждый день</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="setReminders(this.checked)"><span class="tk"></span></label></div>
+      <div class="ios-row"><div>Включить напоминания</div><label class="theme-switch"><input type="checkbox" id="rem-on" onchange="remToggle(this.checked)"><span class="tk"></span></label></div>
+      <div class="ios-row"><div>Время (можно несколько)</div><div id="rem-times" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
+      <div class="ios-row"><div>Добавить время</div><div style="display:flex;gap:6px;align-items:center"><input id="rem-time" class="ios-input" type="time" value="20:30" style="width:110px" onchange="remTimeAdd()"><button class="chip" onclick="remTimeAdd()">＋</button></div></div>
+      <div class="ios-row tappable" onclick="remTest()"><div>Проверить сейчас (Telegram)</div><span class="chev">›</span></div>
+      <div class="ios-row" style="flex-direction:column;align-items:flex-start"><div style="color:var(--muted);font-size:12px;line-height:1.5">Сообщения приходят в Telegram в дни твоих смен, когда пики ещё не внесены. По выходным — тишина.</div></div>
     </div>
     <div class="ver-line">Тренировки v3.1</div>
   </div>
@@ -663,6 +666,11 @@ const SECTIONS={
       if(Object.keys(opsN).length){wkApplyPeaks(d,a.ops,parts);return;}
       DB.work.push({id:uid(),date:d,kind:(a.kind==='ops'?'ops':'shift'),hours:Number(a.hours)||0,amount:Number(a.amount)||0,ops:a.ops||{},note:a.note||''});
       parts.push('запись о работе');
+    }},
+    calc_pay:{label:'расчёт смены',run:function(a,parts){
+      const cc=wkCalc({start:a.start||'09:00',end:a.end||'21:00',ops:wkNormOps(a.ops||{})});
+      if(!cc.peaks){parts.push('пики не распознаны');return;}
+      parts.push('расчёт: '+cc.peaks+' пиков, на руки '+wkMoney(cc.net)+' (в график не внесено)');
     }},
     set_peaks:{label:'пики за день',run:function(a,parts){
       const d=(a.date||iso(new Date())).slice(0,10);
@@ -1324,7 +1332,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.0';
+const APP_VERSION='4.1';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1816,13 +1824,18 @@ function wkRenderImpl(){
   const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
   const key=wkY+'-'+String(wkM+1).padStart(2,'0');
   let html='';['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].forEach(function(d){html+='<div class="cal-dow">'+d+'</div>';});
-  let shifts=0,mNet=0,mPeaks=0,p1=0,p2=0,perType={};
+  let shifts=0,mNet=0,mPeaks=0,p1=0,p2=0,perType={},p15b=0,p15p=0,ok31=0,pay21=0,pay31=0;
+  const ndf=1-(wkCfg().ndfl||13)/100;
   for(let i=0;i<42;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);const dd=iso(d);const inM=d.getMonth()===wkM;
     const sh=wkShift(dd);
     if(inM&&sh){
       const cc=wkCalc(sh);const plan=!sh.done&&cc.peaks===0;shifts++;mPeaks+=cc.peaks;
-      if(!plan){mNet+=cc.net;if(+dd.slice(8)<=15)p1+=cc.net;else p2+=cc.net;}
+      if(!plan){mNet+=cc.net;if(+dd.slice(8)<=15)p1+=cc.net;else p2+=cc.net;
+        if(key==='2026-12'){const dn=+dd.slice(8);
+          if(dn<=15){p15b+=cc.base*ndf;p15p+=cc.pay*ndf;}
+          else if(dn<=21){ok31+=cc.base*ndf;pay21+=cc.pay*ndf;}
+          else{ok31+=cc.base*ndf;pay31+=cc.pay*ndf;}}}
       const stt=wkType(sh.typeId);
       const col=stt?stt.c:'#0A84FF';
       perType[sh.typeId||'custom']=(perType[sh.typeId||'custom']||0)+1;
@@ -1851,7 +1864,9 @@ function wkRenderImpl(){
     +'<div><div class="s">Пиков</div><div class="v">'+mPeaks+'</div></div>'
     +'<div><div class="s">На руки</div><div class="v">'+wkMoney(mNet)+'</div></div>'
     +'</div>'
-    +'<div class="small muted" style="margin-top:10px;line-height:1.65">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплата за 1–15 — 25 числа: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>Выплата за 16–31 — 10 числа: <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>'
+    +(key==='2026-12'
+      ?'<div class="small muted" style="margin-top:10px;line-height:1.7">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплаты декабря (новогодний график):<br>· <b style="color:var(--text)">25 декабря</b> — оклад и премия за 1–15: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>· <b style="color:var(--text)">29 декабря</b> — оклад за 16–31: '+wkMoney(ok31)+', премия за 16–21: '+wkMoney(pay21)+' — итого <b style="color:var(--text)">'+wkMoney(ok31+pay21)+'</b><br>· <b style="color:var(--text)">15 января</b> — премия за 22–31: <b style="color:var(--text)">'+wkMoney(pay31)+'</b><br>С января — обычный график: 10 и 25 числа.</div>'
+      :'<div class="small muted" style="margin-top:10px;line-height:1.65">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплата за 1–15 — 25 числа: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>Выплата за 16–31 — 10 числа: <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>')
     +(tt?'<div style="margin-top:10px;font-size:12.5px;font-weight:600">'+tt+'</div>':'');
   const c=wkCfg();
   document.getElementById('wk-cfg-card').innerHTML=
@@ -2226,32 +2241,47 @@ function startSync(){
   const c=srvCfg();
   if(c.url&&c.user&&c.sec&&!(DB.settings&&DB.settings.sAuto===false))setTimeout(()=>syncPull(true),800);
 }
-function saveRemTime(){
-  const el=document.getElementById('rem-time');
-  DB.settings=DB.settings||{};DB.settings.remTime=el.value||'19:00';save();
+let remCfg={on:false,times:['20:30','20:55']};
+function remRender(){
+  const c=document.getElementById('rem-on');if(c)c.checked=!!remCfg.on;
+  const box=document.getElementById('rem-times');if(!box)return;
+  box.innerHTML=remCfg.times.length?remCfg.times.map(function(t,i){return '<span class="chip" style="cursor:default">'+t+'<span style="margin-left:6px;cursor:pointer;color:var(--muted)" onclick="remTimeDel('+i+')">✕</span></span>';}).join(''):'<span style="color:var(--muted);font-size:13px">нет времён</span>';
 }
-function setReminders(on){
-  DB.settings=DB.settings||{};
-  if(!window.AndroidBridge){
-    toast('Напоминания работают только в приложении');
-    if(on)DB.settings.remOn=false;save();syncRemUI();return;
-  }
-  if(on){
-    const parts=(DB.settings.remTime||'19:00').split(':');
-    const r=window.AndroidBridge.askReminders(parseInt(parts[0]||'19',10),parseInt(parts[1]||'0',10));
-    if(r&&r.indexOf('включены')>=0){DB.settings.remOn=true;}else{DB.settings.remOn=false;}
-    if(r)toast(r);
-  }else{
-    window.AndroidBridge.cancelReminders();
-    DB.settings.remOn=false;toast('Напоминания выключены');
-  }
-  save();syncRemUI();
+function remLoadCfg(){
+  const c=srvCfg();
+  fetch(c.url+'/api/rem/cfg?user='+encodeURIComponent(c.user),{headers:srvHeaders({})})
+    .then(function(r){return r.json();})
+    .then(function(j){if(j.status==='ok'&&j.cfg){remCfg={on:!!j.cfg.on,times:(j.cfg.times&&j.cfg.times.length)?j.cfg.times.slice():['20:30','20:55']};remRender();}})
+    .catch(function(){});
+}
+function remSave(){
+  remRender();
+  const c=srvCfg();
+  fetch(c.url+'/api/rem/cfg',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user,on:remCfg.on,times:remCfg.times,tz:new Date().getTimezoneOffset()})})
+    .catch(function(){toast('Сервер недоступен — настройки напоминаний не сохранены');});
+}
+function remToggle(on){remCfg.on=!!on;remSave();remRender();if(on)toast('Напоминания включены — в смену пришлёт Telegram');}
+function remTimeDel(i){remCfg.times.splice(i,1);remSave();}
+function remTimeAdd(){
+  const el=document.getElementById('rem-time');if(!el||!el.value)return;
+  const v=el.value.slice(0,5);
+  if(remCfg.times.indexOf(v)>=0){toast('Такое время уже есть');return;}
+  if(remCfg.times.length>=6){toast('Максимум 6 времён');return;}
+  remCfg.times.push(v);el.value='';remSave();
+}
+function remTest(){
+  const c=srvCfg();
+  toast('Отправляю...');
+  fetch(c.url+'/api/notify',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:'✅ Тест напоминаний о пиках. Всё работает!'})})
+    .then(function(r){return r.json();})
+    .then(function(j){toast(j.status==='sent'?'Отправлено в Telegram — проверь':'Не удалось отправить');})
+    .catch(function(){toast('Сервер недоступен');});
 }
 function syncRemUI(){
-  const t=document.getElementById('rem-time'),c=document.getElementById('rem-on'),a=document.getElementById('sync-auto');
-  if(t)t.value=(DB.settings&&DB.settings.remTime)||'19:00';
-  if(c)c.checked=!!(DB.settings&&DB.settings.remOn);
+  const a=document.getElementById('sync-auto');
   if(a)a.checked=!(DB.settings&&DB.settings.sAuto===false);
+  remRender();
+  remLoadCfg();
 }
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});

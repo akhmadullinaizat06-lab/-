@@ -35,6 +35,7 @@ import json
 import os
 import re
 import sqlite3
+import threading
 import time
 import requests
 
@@ -65,6 +66,9 @@ SYSTEM_PROMPT = SYSTEM_PROMPT = """Ты — встроенный ассисте�
 4) Пики за день (Работа) — основной способ вносить пики:
    {"type":"set_peaks","date":"ГГГГ-ММ-ДД","ops":{"intake":203,"issue":220,"payment":51,"refusal":109,"repack":49,"returns":11,"cancel":16}}
    Ключи ops — строго эти идентификаторы: intake=приём поставки, issue=выдача заказов, payment=проведение оплаты, refusal=обработка отказов, repack=переупаковка, returns=возвраты, cancel=обработка отмен. Русские названия как ключи не используй и новых не придумывай. Включай только ненулевые операции. Если смена на эту дату уже запланирована — пики заполнят её; если смены нет — создастся смена 09:00–21:00. Для внесения пиков используй ТОЛЬКО set_peaks (add_work — только если пользователь назвал время смены).
+5) Быстрый расчёт зарплаты БЕЗ записи в график:
+   {"type":"calc_pay","date":"ГГГГ-ММ-ДД","start":"09:00","end":"21:00","ops":{"intake":N,...}}
+   Верни его, когда пользователь просит ПОСЧИТАТЬ зарплату/сколько заработал по пикам со скрина, но НЕ просит вносить в календарь. Это чистый расчёт — приложение покажет сумму на руки, ничего не сохранится. Если в сообщении видно время смены (например «Смена: 12 ч»), укажи его в start/end; иначе оставь 09:00–21:00. Пики бери по тем же правилам, что для set_peaks (только строка пользователя, только идентификаторы). В reply коротко подтверди, что расчёт готов, без указания суммы — приложение покажет точную.
 5) Зарплата или выплата (Финансы):
    {"type":"add_salary","date":"ГГГГ-ММ-ДД","amount":32000.0,"note":"аванс"}
    Если речь о зарплате, авансе, выплате или доходе — используй add_salary, а не add_work.
@@ -107,6 +111,10 @@ def conn():
         "CREATE TABLE IF NOT EXISTS cells ("
         "user TEXT NOT NULL, section TEXT NOT NULL, payload TEXT NOT NULL, updated TEXT NOT NULL, "
         "PRIMARY KEY (user, section))"
+    )
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS rem ("
+        "user TEXT PRIMARY KEY, cfg TEXT NOT NULL, sent TEXT NOT NULL)"
     )
     return c
 
@@ -210,6 +218,129 @@ def notify():
         return jsonify({"status": "sent" if r.status_code == 200 else "error"})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/rem/cfg", methods=["GET", "POST"])
+def rem_cfg():
+    """Настройки напоминаний о пиках (хранятся на сервере, слать будет шедулер)."""
+    if not ok_key(request):
+        return jsonify({"status": "error", "message": "Ключ неверный"}), 401
+    c = conn()
+    if request.method == "GET":
+        user = (request.args.get("user") or "").strip()
+        if not user:
+            c.close()
+            return jsonify({"status": "error", "message": "user обязателен"}), 400
+        row = c.execute("SELECT cfg FROM rem WHERE user=?", (user,)).fetchone()
+        cfg = {}
+        if row:
+            try:
+                cfg = json.loads(row[0]) if isinstance(row[0], str) else (row[0] or {})
+            except Exception:
+                cfg = {}
+        c.close()
+        return jsonify({"status": "ok", "cfg": {"on": bool(cfg.get("on")), "times": cfg.get("times") or []}})
+    d = request.get_json(silent=True) or {}
+    user = str(d.get("user") or "").strip()
+    if not user:
+        c.close()
+        return jsonify({"status": "error", "message": "user обязателен"}), 400
+    times = []
+    for x in (d.get("times") or []):
+        s = str(x).strip()
+        m = re.match(r"^(\d{1,2}):(\d{2})$", s)
+        if m:
+            times.append("%02d:%s" % (int(m.group(1)) % 24, m.group(2)))
+    times = sorted(set(times))[:6]
+    cfg = {"on": bool(d.get("on")), "times": times, "tz": int(d.get("tz") or 0)}
+    row = c.execute("SELECT sent FROM rem WHERE user=?", (user,)).fetchone()
+    sent = row[0] if row else "{}"
+    cj = json.dumps(cfg, ensure_ascii=False)
+    c.execute(
+        "INSERT INTO rem(user,cfg,sent) VALUES(?,?,?) "
+        "ON CONFLICT(user) DO UPDATE SET cfg=?",
+        (user, cj, sent, cj),
+    )
+    c.commit()
+    c.close()
+    return jsonify({"status": "ok", "cfg": {"on": cfg["on"], "times": times}})
+
+
+def rem_tick():
+    """Проверяет настройки напоминаний и шлёт Telegram-сообщение, если пора."""
+    if not TG_TOKEN or not TG_CHAT:
+        return
+    utc = datetime.datetime.utcnow()
+    c = conn()
+    rows = c.execute("SELECT user, cfg, sent FROM rem").fetchall()
+    dirty = False
+    for user, cfgs, sents in rows:
+        try:
+            cfg = json.loads(cfgs) if isinstance(cfgs, str) else (cfgs or {})
+        except Exception:
+            cfg = {}
+        if not cfg.get("on"):
+            continue
+        try:
+            sent = json.loads(sents) if isinstance(sents, str) else (sents or {})
+        except Exception:
+            sent = {}
+        tz = int(cfg.get("tz") or 0)
+        local = utc - datetime.timedelta(minutes=tz)
+        if local.weekday() >= 5:
+            continue  # суббота/воскресенье — не напоминать
+        hhmm = local.strftime("%H:%M")
+        today = local.strftime("%Y-%m-%d")
+        if hhmm not in (cfg.get("times") or []):
+            continue
+        if hhmm in (sent.get(today) or []):
+            continue
+        has_shift = False
+        try:
+            row = c.execute("SELECT payload FROM cells WHERE user=? AND section='work'", (user,)).fetchone()
+            if row:
+                work = json.loads(row[0]) if isinstance(row[0], str) else (row[0] or [])
+                for w in (work if isinstance(work, list) else []):
+                    if w.get("kind") == "shift" and str(w.get("date", "")) == today:
+                        peaks = 0
+                        for v in (w.get("ops") or {}).values():
+                            try:
+                                peaks += v
+                            except Exception:
+                                pass
+                        if not w.get("done") and peaks == 0:
+                            has_shift = True
+                            break
+        except Exception:
+            pass
+        if not has_shift:
+            continue
+        try:
+            requests.post(
+                "https://api.telegram.org/bot%s/sendMessage" % TG_TOKEN,
+                json={"chat_id": TG_CHAT, "text": "⏰ Не забудь внести пики за сегодня! Открой «Работу» в трекере и отметь операции."},
+                timeout=6,
+            )
+        except Exception:
+            pass
+        sent.setdefault(today, []).append(hhmm)
+        if len(sent) > 14:
+            for k in sorted(sent.keys())[:-14]:
+                del sent[k]
+        c.execute("UPDATE rem SET sent=? WHERE user=?", (json.dumps(sent, ensure_ascii=False), user))
+        dirty = True
+    if dirty:
+        c.commit()
+    c.close()
+
+
+def _rem_loop():
+    while True:
+        try:
+            rem_tick()
+        except Exception:
+            pass
+        time.sleep(20)
 
 
 def get_memory(user):
@@ -490,4 +621,5 @@ def ai():
 
 
 if __name__ == "__main__":
+    threading.Thread(target=_rem_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
