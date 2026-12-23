@@ -1332,7 +1332,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.1';
+const APP_VERSION='4.2';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1865,8 +1865,9 @@ function wkRenderImpl(){
     +'<div><div class="s">На руки</div><div class="v">'+wkMoney(mNet)+'</div></div>'
     +'</div>'
     +(key==='2026-12'
-      ?'<div class="small muted" style="margin-top:10px;line-height:1.7">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплаты декабря (новогодний график):<br>· <b style="color:var(--text)">25 декабря</b> — оклад и премия за 1–15: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>· <b style="color:var(--text)">29 декабря</b> — оклад за 16–31: '+wkMoney(ok31)+', премия за 16–21: '+wkMoney(pay21)+' — итого <b style="color:var(--text)">'+wkMoney(ok31+pay21)+'</b><br>· <b style="color:var(--text)">15 января</b> — премия за 22–31: <b style="color:var(--text)">'+wkMoney(pay31)+'</b><br>С января — обычный график: 10 и 25 числа.</div>'
-      :'<div class="small muted" style="margin-top:10px;line-height:1.65">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br>Выплата за 1–15 — 25 числа: <b style="color:var(--text)">'+wkMoney(p1)+'</b><br>Выплата за 16–31 — 10 числа: <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>')
+      ?'<div class="small muted" style="margin-top:10px;line-height:2">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br><b style="color:var(--text)">25 декабря</b> — <b style="color:var(--text)">'+wkMoney(p1)+'</b><br><b style="color:var(--text)">29 декабря</b> — <b style="color:var(--text)">'+wkMoney(ok31+pay21)+'</b><br><b style="color:var(--text)">15 января</b> — <b style="color:var(--text)">'+wkMoney(pay31)+'</b></div>'
+      :'<div class="small muted" style="margin-top:10px;line-height:2">Прогноз на месяц: <b style="color:var(--green)">'+wkMoney(fcNet)+'</b><br><b style="color:var(--text)">25 '+MONTHS[wkM]+'</b> — <b style="color:var(--text)">'+wkMoney(p1)+'</b><br><b style="color:var(--text)">10 '+MONTHS[(wkM+1)%12]+'</b> — <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>')
+    +'<button class="chip" style="width:100%;margin-top:10px;padding:10px" onclick="wkPayHistory()">История выплат</button>'
     +(tt?'<div style="margin-top:10px;font-size:12.5px;font-weight:600">'+tt+'</div>':'');
   const c=wkCfg();
   document.getElementById('wk-cfg-card').innerHTML=
@@ -2105,6 +2106,45 @@ function wkApplyPeaks(d,raw,parts){
     parts.push('пики за '+fmtDateFull(d)+' ('+s.start+'–'+s.end+'), на руки '+wkMoney(c.net));
   }
   save();renderWork();
+}
+function wkPayParts(y,m){
+  const key=y+'-'+String(m+1).padStart(2,'0');
+  const ndf=1-(wkCfg().ndfl||13)/100;
+  let p15=0,ok31=0,pay21=0,pay31=0;
+  (DB.work||[]).forEach(function(w){
+    if(w.kind!=='shift'||!w.date||!w.date.startsWith(key))return;
+    const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
+    const dn=+w.date.slice(8);
+    if(dn<=15)p15+=cc.net;
+    else{ok31+=cc.base*ndf;if(dn<=21)pay21+=cc.pay*ndf;else pay31+=cc.pay*ndf;}
+  });
+  const list=[];
+  if(key==='2026-12'){
+    list.push({d:'2026-12-25',a:p15});
+    list.push({d:'2026-12-29',a:ok31+pay21});
+    list.push({d:'2027-01-15',a:pay31});
+  }else{
+    let p2=0;
+    (DB.work||[]).forEach(function(w){
+      if(w.kind==='shift'&&w.date&&w.date.startsWith(key)&&+w.date.slice(8)>15){const cc=wkCalc(w);if(w.done||cc.peaks>0)p2+=cc.net;}
+    });
+    list.push({d:key+'-25',a:p15});
+    list.push({d:(m===11?y+1:y)+'-'+String((m+1)%12+1).padStart(2,'0')+'-10',a:p2});
+  }
+  return list;
+}
+function wkPayHistory(){
+  const months={};(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date)months[w.date.slice(0,7)]=1;});
+  let items=[];Object.keys(months).sort().forEach(function(k){wkPayParts(+k.slice(0,4),+k.slice(5)-1).forEach(function(x){items.push(x);});});
+  const today=iso(new Date());
+  items=items.filter(function(x){return x.d<=today;});
+  items.sort(function(a,b){return a.d<b.d?1:-1;});
+  let html=sheetHead('История выплат','Готово','closeSheets()')+'<div class="ios-group" style="margin-top:4px">';
+  if(!items.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">Пока нет выплат — появятся, когда наступит дата</div>';
+  else items.forEach(function(x){html+='<div class="ios-row"><div>'+fmtDateFull(x.d)+'</div><b style="white-space:nowrap">'+wkMoney(x.a)+'</b></div>';});
+  html+='</div>';
+  if(items.length)html+='<div class="small muted" style="margin:10px 4px">Всего получено: <b style="color:var(--green)">'+wkMoney(items.reduce(function(s,x){return s+x.a;},0))+'</b></div>';
+  openSheet(html);
 }
 function wkToday(){const n=new Date();wkY=n.getFullYear();wkM=n.getMonth();renderWork();}
 var wkSwipeInit=false;
