@@ -338,6 +338,12 @@ input.wk-time:focus{border-color:var(--blue)}
 .wk-in.k{width:64px;flex:none}
 .wk-in:focus{border-color:var(--blue)}
 .wk-del{width:32px;height:32px;border-radius:10px;flex:none;background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px}
+.wk-add{width:34px;height:34px;border-radius:17px;background:var(--blue);border:none;color:#fff;font-size:20px;font-weight:700;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;line-height:1;transition:transform .15s ease,background .25s}
+.wk-add:active{transform:scale(.92)}
+.wk-add.on{background:var(--green)}
+#wk-planbar{display:none;flex-direction:column;gap:8px;margin:-2px 0 10px}
+.wk-plan-hint{font-size:12px;color:var(--muted);font-weight:600;line-height:1.4}
+#wk-planbar .wk-typechips{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -396,7 +402,7 @@ input.wk-time:focus{border-color:var(--blue)}
 
   <div class="screen" id="view-work">
     <div class="card">
-      <div class="cal-head"><button class="wk-nav" onclick="wkNav(-1)" aria-label="Предыдущий месяц">‹</button><b id="wk-title" onclick="wkToday()" style="cursor:pointer"></b><button class="wk-nav" onclick="wkNav(1)" aria-label="Следующий месяц">›</button></div>
+      <div class="cal-head"><button class="wk-nav" onclick="wkNav(-1)" aria-label="Предыдущий месяц">‹</button><b id="wk-title" onclick="wkToday()" style="cursor:pointer"></b><button class="wk-nav" onclick="wkNav(1)" aria-label="Следующий месяц">›</button><button class="wk-add" id="wk-add" onclick="wkPlanToggle()" aria-label="Планирование смен">+</button></div>
       <div class="cal-grid" id="wk-grid"></div>
       <div class="small muted" style="margin-top:10px">Цветной квадрат — смена, цифра — на руки за день. Нажми на день, чтобы ввести пики.</div>
     </div>
@@ -1318,7 +1324,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='3.9';
+const APP_VERSION='4.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1753,7 +1759,7 @@ function aiDoActions(acts){
   return parts;
 }
 /* ==================== РАБОТА: КАЛЕНДАРЬ СМЕН ==================== */
-var wkY=null,wkM=null,wkDay=null,wkDraft=null;
+var wkY=null,wkM=null,wkDay=null,wkDraft=null,wkPlanMode=false,wkPlanType='day';
 function wkCfg(){
   const def={sal:1096.5,norm:12,peakBase:5,ndfl:13,types:[
     {id:'intake',nm:'Приём поставки',k:0.8},
@@ -1820,13 +1826,23 @@ function wkRenderImpl(){
       const stt=wkType(sh.typeId);
       const col=stt?stt.c:'#0A84FF';
       perType[sh.typeId||'custom']=(perType[sh.typeId||'custom']||0)+1;
-      html+='<div class="wk-cell'+(plan?' plan':'')+(dd===iso(new Date())?' today':'')+'" style="'+wkCellStyle(col,plan)+'" onclick="wkOpenDay(\''+dd+'\')">'
+      html+='<div class="wk-cell'+(plan?' plan':'')+(dd===iso(new Date())?' today':'')+'" style="'+wkCellStyle(col,plan)+'" onclick="wkDayTap(\''+dd+'\')">'
         +'<div class="wd">'+d.getDate()+'</div><div class="wt">'+sh.start.slice(0,2)+'–'+sh.end.slice(0,2)+'</div><div class="wp">'+(plan?'···':wkShort(cc.net))+'</div></div>';
     } else {
-      html+='<div class="wk-empty'+(inM?'':' out')+(dd===iso(new Date())?' today':'')+'"'+(inM?' onclick="wkOpenDay(\''+dd+'\')"':'')+'>'+d.getDate()+'</div>';
+      html+='<div class="wk-empty'+(inM?'':' out')+(dd===iso(new Date())?' today':'')+'"'+(inM?' onclick="wkDayTap(\''+dd+'\')"':'')+'>'+d.getDate()+'</div>';
     }
   }
-  document.getElementById('wk-grid').innerHTML=html;
+  const gridEl=document.getElementById('wk-grid');
+  let pb=document.getElementById('wk-planbar');
+  if(!pb){pb=document.createElement('div');pb.id='wk-planbar';gridEl.parentNode.insertBefore(pb,gridEl);}
+  if(wkPlanMode){
+    const cfg=wkCfg();
+    pb.style.display='flex';
+    pb.innerHTML='<div class="wk-plan-hint">Касайся дней — отмечает смену выбранного типа (цвет). Повторный тап по плановому дню снимает отметку. Дни с отработанными пиками не меняются.</div><div class="wk-typechips">'+cfg.shiftTypes.map(function(t){return '<button class="chip'+(wkPlanType===t.id?' on':'')+'" onclick="wkPlanTypePick(\''+t.id+'\')"><span class="wk-dot" style="background:'+t.c+'"></span>'+h(t.nm)+'</button>';}).join('')+'</div>';
+  } else pb.style.display='none';
+  const ab=document.getElementById('wk-add');
+  if(ab){ab.textContent=wkPlanMode?'✓':'+';ab.classList.toggle('on',wkPlanMode);}
+  gridEl.innerHTML=html;
   let fcNet=0;(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date&&w.date.startsWith(key))fcNet+=wkCalc(w).net;});
   const tt=Object.keys(perType).map(function(id){const t=wkType(id);return '<span style="white-space:nowrap;margin-right:14px"><span class="wk-dot" style="background:'+(t?t.c:'#8E8E93')+';margin-right:5px"></span>'+h(t?t.nm:'Смена')+' '+perType[id]+'</span>';}).join('');
   document.getElementById('wk-sum').innerHTML=
@@ -1867,13 +1883,22 @@ function wkTypePick(id){
   document.querySelectorAll('#sheet .btn.btn-block').forEach(function(b){if(b.getAttribute('onclick')==='wkSaveDay()')b.style.background=st?st.c:'var(--blue)';});
   wkRenderCalc();
 }
-function wkSetDone(v){wkDraft.done=v;wkRenderDone();wkRenderCalc();}
-function wkRenderDone(){
-  const seg=document.getElementById('sd-done');if(!seg)return;
-  seg.dataset.v=wkDraft.done?'done':'plan';
-  const b=seg.querySelectorAll('button');
-  if(b[0])b[0].classList.toggle('on',!wkDraft.done);
-  if(b[1])b[1].classList.toggle('on',wkDraft.done);
+function wkPlanToggle(){wkPlanMode=!wkPlanMode;renderWork();if(wkPlanMode)toast('Режим планирования: касайся дней');}
+function wkDayTap(dd){if(wkPlanMode)wkPlanTap(dd);else wkOpenDay(dd);}
+function wkPlanTypePick(id){wkPlanType=id;renderWork();}
+function wkPlanTap(dd){
+  if(!DB.work)DB.work=[];
+  const i=DB.work.findIndex(function(w){return w.kind==='shift'&&w.date===dd;});
+  if(i>=0){
+    const s=DB.work[i];
+    const hasPeaks=Object.keys(s.ops||{}).some(function(k){return s.ops[k]>0;});
+    if(s.done||hasPeaks){toast('День уже отработан — пики не трогаем');return;}
+    DB.work.splice(i,1);save();renderWork();return;
+  }
+  const t=wkType(wkPlanType);
+  if(!t){toast('Сначала выбери тип смены');return;}
+  DB.work.push({id:uid(),date:dd,kind:'shift',typeId:t.id,start:t.start,end:t.end,hours:wkHours(t.start,t.end),ops:{},note:'',done:false,amount:0});
+  save();renderWork();
 }
 function wkRenderSheet(){
   const st=wkType(wkDraft.typeId);
@@ -1882,13 +1907,12 @@ function wkRenderSheet(){
     +'<div class="field"><label>Тип смены</label><div class="wk-typechips" id="sd-types">'+wkTypeChips()+'</div></div>'
     +'<div class="wk-timerow"><input type="time" class="wk-time" id="sd-start" value="'+wkDraft.start+'" onchange="wkTimeCh()"><span>—</span><input type="time" class="wk-time" id="sd-end" value="'+wkDraft.end+'" onchange="wkTimeCh()"></div>'
     +'<div class="small muted" style="margin:0 0 8px">Смена: <b id="sd-hours" style="color:var(--text)">'+wkHours(wkDraft.start,wkDraft.end)+' ч</b></div>'
-    +'<div class="wk-done" id="sd-done" data-v="'+(wkDraft.done?'done':'plan')+'"><button onclick="wkSetDone(false)">План</button><button onclick="wkSetDone(true)">Отработано</button></div>'
     +'<div class="field" style="margin-bottom:2px"><label>Пики за смену</label><div id="sd-ops"></div></div>'
     +'<div class="wk-calc" id="sd-calc"></div>'
     +'<button class="btn btn-block" style="background:'+col+';color:#fff;margin-top:12px" onclick="wkSaveDay()">💾 Сохранить этот день</button>'
     +(wkDraft.id?'<button class="btn btn-block" style="margin-top:8px;color:var(--red)" onclick="wkDelDay()">Удалить смену</button>':'');
   openSheet(html);
-  wkRenderDone();wkRenderOps();wkRenderCalc();
+  wkRenderOps();wkRenderCalc();
 }
 function wkRenderOps(){
   const el=document.getElementById('sd-ops');if(!el)return;
@@ -1902,7 +1926,6 @@ function wkRenderOps(){
 function wkOp(id,d){
   wkDraft.ops[id]=Math.max(0,(wkDraft.ops[id]||0)+d);
   const el=document.getElementById('ov-'+id);if(el)el.textContent=wkDraft.ops[id];
-  if(wkDraft.ops[id]>0&&!wkDraft.done){wkDraft.done=true;wkRenderDone();}
   wkRenderCalc();
 }
 function wkEditOp(id){
@@ -1939,8 +1962,8 @@ function wkRenderCalc(){
 }
 function wkSaveDay(){
   const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops});
-  const done=wkDraft.done||cc.peaks>0;
-  const sh={id:wkDraft.id||uid(),date:wkDay,kind:'shift',typeId:wkDraft.typeId||'custom',start:wkDraft.start,end:wkDraft.end,hours:cc.hours,ops:wkDraft.ops,note:'',done:done,amount:+cc.net.toFixed(2)};
+  const done=cc.peaks>0;
+  const sh={id:wkDraft.id||uid(),date:wkDay,kind:'shift',typeId:wkDraft.typeId||'custom',start:wkDraft.start,end:wkDraft.end,hours:cc.hours,ops:wkDraft.ops,note:'',done:done,amount:done?+cc.net.toFixed(2):0};
   const i=(DB.work||[]).findIndex(function(w){return w.id===wkDraft.id;});
   if(i>=0){DB.work[i]=sh;}
   else{
@@ -1949,7 +1972,7 @@ function wkSaveDay(){
     if(j>=0)DB.work[j]=sh;else DB.work.push(sh);
   }
   save();closeSheets();renderWork();
-  toast('Сохранено: '+wkMoney(cc.net)+' на руки');
+  toast(cc.peaks>0?'Отработано: '+wkMoney(cc.net)+' на руки':'Смена запланирована');
 }
 function wkDelDay(){
   if(!wkDraft.id){closeSheets();return;}
