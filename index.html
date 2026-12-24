@@ -355,9 +355,43 @@ input.wk-time:focus{border-color:var(--blue)}
 .ana-bar{width:100%;background:linear-gradient(180deg,#0A84FF,#5E5CE6);border-radius:8px 8px 3px 3px}
 .ana-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 #wk-planbar .wk-typechips{margin-bottom:0}
+/* ==================== SPLASH ==================== */
+#splash{position:fixed;inset:0;background:#000;z-index:999;display:flex;align-items:center;justify-content:center;opacity:1;cursor:pointer}
+#splash.hide{opacity:0;transition:opacity .5s ease}
+#splash svg{width:min(80vw,330px);height:auto;overflow:visible;display:block}
+#splash path,#splash rect{fill:#fff;stroke:none}
+#splash .spl-in{opacity:0;animation:splIn .6s cubic-bezier(.22,.55,.3,1) forwards}
+@keyframes splIn{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+#splash .pulse{transform-box:fill-box;transform-origin:center;animation:splPulse .6s ease}
+@keyframes splPulse{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+#splash .spl-l{will-change:transform,opacity;transition:transform .95s cubic-bezier(.45,.05,.25,1),opacity .95s cubic-bezier(.45,.05,.25,1)}
+@media (prefers-reduced-motion: reduce){#splash .spl-in{animation:none;opacity:1}#splash .spl-l{transition:none}}
+
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="-60 -80 3216 1330" overflow="visible" role="img" aria-label="Aizat">
+    <g class="l-a"><g class="spl-in" style="animation-delay:0ms">
+      <path fill-rule="evenodd" d="M0 1145 L57 940 L0 940 L0 824 L90 824 L300 75 A130.8 130.8 0 0 1 537 75 L747 824 L837 824 L837 940 L780 940 L837 1145 L666 1145 L615 940 L222 940 L171 1145 Z M250 824 L354 399 A71.9 71.9 0 0 1 483 399 L587 824 Z"/>
+    </g></g>
+    <g class="l-i"><g class="spl-in" style="animation-delay:90ms">
+      <rect x="987" y="275" width="140" height="140"/>
+      <rect x="987" y="435" width="140" height="710"/>
+    </g></g>
+    <g class="l-z"><g class="spl-in" style="animation-delay:180ms">
+      <path d="M1267 435 L1907 435 L1393.5 1005 L1907 1005 L1907 1145 L1267 1145 L1267 1005 L1519.4 1005 L1907 575 L1267 575 Z"/>
+    </g></g>
+    <g class="l-a2"><g class="spl-in" style="animation-delay:270ms">
+      <g transform="translate(2067,435) scale(0.62)">
+        <path fill-rule="evenodd" d="M0 1145 L57 940 L0 940 L0 824 L90 824 L300 75 A130.8 130.8 0 0 1 537 75 L747 824 L837 824 L837 940 L780 940 L837 1145 L666 1145 L615 940 L222 940 L171 1145 Z M250 824 L354 399 A71.9 71.9 0 0 1 483 399 L587 824 Z"/>
+      </g>
+    </g></g>
+    <g class="l-t"><g class="spl-in" style="animation-delay:360ms">
+      <path d="M2736 435 L3096 435 L3096 545 L2976 545 L2976 1145 L2836 1145 L2836 545 L2736 545 Z"/>
+    </g></g>
+  </svg>
+</div>
 <div class="app">
   <div class="screen" id="view-home">
     <div class="topbar">
@@ -1334,7 +1368,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.4';
+const APP_VERSION='4.5.1';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -2426,6 +2460,51 @@ document.addEventListener('touchend',e=>{
   const next=dx<0?SW_ORDER[Math.min(i+1,SW_ORDER.length-1)]:SW_ORDER[Math.max(i-1,0)];
   if(next!==cur)showView(next,dx<0?'enter-right':'enter-left');
 },{passive:true});
+function splashRun(){
+  const sp=document.getElementById('splash');if(!sp)return;
+  const skip=function(){
+    if(sp.dataset.done)return;sp.dataset.done='1';
+    sp.classList.add('hide');
+    setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},520);
+  };
+  sp.addEventListener('pointerdown',skip,{once:true});
+  setTimeout(function(){
+    const aG=document.querySelector('#splash .l-a');
+    const aIn=document.querySelector('#splash .l-a .spl-in');
+    const svg=document.querySelector('#splash svg');
+    const r=svg.viewBox.baseVal;
+    const vb={cx:r.x+r.width/2, cy:r.y+r.height/2};
+    ['l-i','l-z','l-a2','l-t'].forEach(function(cls,i){
+      const inner=document.querySelector('#splash .'+cls+' .spl-in');
+      if(!inner)return;
+      const b=inner.getBBox();
+      const tx=vb.cx-(b.x+b.width/2);
+      inner.style.animation='none';
+      inner.style.opacity='1';
+      inner.style.transitionDelay=(i*90)+'ms';
+      inner.style.transformBox='fill-box';
+      inner.style.transformOrigin='50% 100%';
+      inner.classList.add('spl-l');
+      requestAnimationFrame(function(){requestAnimationFrame(function(){
+        inner.style.transform='translate('+tx+'px,0) scale(.1)';
+        inner.style.opacity='0';
+      });});
+    });
+    // одновременно буквы едут к центру, а A — навстречу, в центр экрана
+    if(aG&&aIn){
+      const b=aG.getBBox();
+      const tx=vb.cx-(b.x+b.width/2), ty=vb.cy-(b.y+b.height/2);
+      aG.style.transition='transform .95s cubic-bezier(.45,.05,.3,1)';
+      aG.style.transform='translate('+tx+'px,'+ty+'px)';
+    }
+    setTimeout(function(){
+      if(aIn){aIn.style.animation='none';aIn.style.opacity='1';aIn.classList.add('pulse');}
+    },1150);
+    setTimeout(function(){if(!sp.dataset.done)sp.classList.add('hide');},1750);
+    setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},2250);
+  },1100);
+}
+splashRun();
 </script>
 
 
