@@ -356,18 +356,26 @@ input.wk-time:focus{border-color:var(--blue)}
 .ana-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 #wk-planbar .wk-typechips{margin-bottom:0}
 /* ==================== SPLASH ==================== */
-html.spl-lock,html:has(#splash){overflow:hidden!important;height:100%}
+html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overflow:hidden!important;height:100%}
 #splash{position:fixed;inset:0;background:#000;z-index:999;display:flex;align-items:center;justify-content:center;opacity:1;cursor:pointer}
 #splash.hide{opacity:0;transition:opacity .5s ease}
 #splash svg{width:min(80vw,330px);height:auto;overflow:visible;display:block}
 #splash path,#splash rect{fill:#fff;stroke:none}
-#splash .spl-in{opacity:0;animation:splIn .6s cubic-bezier(.22,.55,.3,1) forwards}
-@keyframes splIn{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+#splash .spl-in{opacity:0;animation:splIn .45s cubic-bezier(.22,.55,.3,1) forwards}
+@keyframes splIn{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:none}}
 #splash .l-a{transform-box:fill-box;transform-origin:center;transform:translate(1129.5px,12.5px) scale(1.73)}
-#splash .pulse{transform-box:fill-box;transform-origin:center;animation:splPulse .6s ease}
+#splash .pulse{transform-box:fill-box;transform-origin:center;animation:splPulse .55s ease}
 @keyframes splPulse{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
-#splash .spl-l{will-change:transform,opacity;transition:transform .95s cubic-bezier(.45,.05,.25,1),opacity .95s cubic-bezier(.45,.05,.25,1)}
+#splash .spl-l{will-change:transform,opacity;transition:transform .7s cubic-bezier(.45,.05,.25,1),opacity .7s cubic-bezier(.45,.05,.25,1)}
 @media (prefers-reduced-motion: reduce){#splash .spl-in{animation:none;opacity:1}#splash .spl-l{transition:none}}
+.wk-switch{position:relative;width:51px;height:31px;flex:none;cursor:pointer}
+.wk-switch input{display:none}
+.wk-switch .tk{position:absolute;inset:0;background:var(--surface3);border-radius:16px;transition:background .25s ease}
+.wk-switch .tk::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s ease;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.wk-switch input:checked+.tk{background:#30D158}
+.wk-switch input:checked+.tk::after{transform:translateX(20px)}
+.wk-pill{display:inline-block;padding:9px 15px;border-radius:18px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.12);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.wk-pill.on{background:rgba(10,132,255,.22);border-color:rgba(10,132,255,.55);color:#5AA9FF}
 
 </style>
 </head>
@@ -578,6 +586,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);};
 const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_NOM=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MON=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 function fmtDate(s){const d=parse(s);return d.getDate()+' '+MONTHS[d.getMonth()];}
@@ -598,6 +607,8 @@ function load(){
   if(DB&&!DB.work)DB.work=[];
   if(DB)wkMigrateTypes();
   if(DB&&!DB.finance)DB.finance=[];
+  if(DB&&!DB.bonuses)DB.bonuses=[];
+  if(DB&&!DB.adjusts)DB.adjusts=[];
   if(DB&&!DB.content)DB.content={_schema:1,items:[]};
   if(DB&&DB.work.length){
     const tf=DB.work.filter(function(w){return w.kind==='salary';});
@@ -1371,7 +1382,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.5.1';
+const APP_VERSION='4.6';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1849,7 +1860,7 @@ function wkCalc(sh){
   const c=wkCfg();const hours=wkHours(sh.start,sh.end);
   let peaks=0,pay=0;
   c.types.forEach(function(t){const n=(sh.ops&&sh.ops[t.id])||0;if(n){peaks+=n;pay+=n*c.peakBase*t.k;}});
-  const base=(c.sal||0)/(c.norm||1)*hours;
+  const base=(c.sal||0)/(c.norm||1)*hours*(sh&&sh.double?2:1);
   const gross=base+pay,ndfl=gross*(c.ndfl||13)/100;
   return {hours:hours,peaks:peaks,pay:pay,base:base,gross:gross,ndfl:ndfl,net:gross-ndfl};
 }
@@ -1902,9 +1913,11 @@ function wkRenderImpl(){
     +'<div><div class="s">На руки</div><div class="v">'+wkMoney(mNet)+'</div></div>'
     +'</div>'
     +(key==='2026-12'
-      ?'<div class="small muted" style="margin-top:10px;line-height:2"><b style="color:var(--text)">25 декабря</b> — <b style="color:var(--text)">'+wkMoney(p1)+'</b><br><b style="color:var(--text)">29 декабря</b> — <b style="color:var(--text)">'+wkMoney(ok31+pay21)+'</b><br><b style="color:var(--text)">15 января</b> — <b style="color:var(--text)">'+wkMoney(pay31)+'</b></div>'
-      :'<div class="small muted" style="margin-top:10px;line-height:2"><b style="color:var(--text)">25 '+MONTHS[wkM]+'</b> — <b style="color:var(--text)">'+wkMoney(p1)+'</b><br><b style="color:var(--text)">10 '+MONTHS[(wkM+1)%12]+'</b> — <b style="color:var(--text)">'+wkMoney(p2)+'</b></div>')
-    +'<button class="chip" style="width:100%;margin-top:10px;padding:10px" onclick="wkPayHistory()">История выплат</button>'+(tt);
+      ?wkPayRowsHTML('2026-12',p1,ok31+pay21,pay31,0)
+      :wkPayRowsHTML(key,p1,0,0,p2))
+    +'<button class="chip" style="width:100%;margin-top:10px;padding:10px" onclick="wkPayHistory()">История выплат</button>'
+    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenBonus()">Премия</button>'
+    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenAdj()">Корректирующий показатель</button>'+(tt);
   wkAnaCard();
   const c=wkCfg();
   document.getElementById('wk-cfg-card').innerHTML=
@@ -1916,7 +1929,7 @@ function wkNav(d){wkM+=d;if(wkM<0){wkM=11;wkY--;}if(wkM>11){wkM=0;wkY++;}renderW
 function wkOpenDay(dd){
   wkDay=dd;
   const sh=wkShift(dd);
-  wkDraft=sh?{id:sh.id,start:sh.start,end:sh.end,brk:sh.brk||0,ops:Object.assign({},sh.ops),typeId:sh.typeId||wkGuessType(sh.start,sh.end),done:!!sh.done}:{id:null,start:'09:00',end:'21:00',brk:0,ops:{},typeId:'day',done:false};
+  wkDraft=sh?{id:sh.id,start:sh.start,end:sh.end,brk:sh.brk||0,double:!!sh.double,ops:Object.assign({},sh.ops),typeId:sh.typeId||wkGuessType(sh.start,sh.end),done:!!sh.done}:{id:null,start:'09:00',end:'21:00',brk:0,double:false,ops:{},typeId:'day',done:false};
   wkRenderSheet();
 }
 function wkPlanToggle(){wkPlanMode=!wkPlanMode;renderWork();if(wkPlanMode)toast('Режим планирования: касайся дней');}
@@ -1943,8 +1956,8 @@ function wkRenderSheet(){
   let html='<div class="wk-sheet-head"><button class="wk-glass" onclick="closeSheets()">Отмена</button><button class="wk-glass save" onclick="wkSaveDay()">Сохранить</button></div>'
     +'<div class="wk-sheet-title"><div class="dow">'+WD[d0.getDay()].toUpperCase()+'</div><div class="dt">'+d0.getDate()+' '+MONTHS[d0.getMonth()]+' '+d0.getFullYear()+'</div></div>'
     +'<div class="wk-timerow"><input type="time" class="wk-time" id="sd-start" value="'+wkDraft.start+'" onchange="wkTimeCh()"><span>—</span><input type="time" class="wk-time" id="sd-end" value="'+wkDraft.end+'" onchange="wkTimeCh()"></div>'
-    +'<div class="small muted" style="margin:0 0 8px" id="sd-sl">'+wkSMLabel()+'</div>'
-    +'<div class="field"><label>Перерыв, минут</label><input type="number" min="0" step="15" class="wk-in" id="sd-brk" style="width:100%" value="'+(wkDraft.brk||0)+'" onchange="wkBrkCh()"></div>'
+    +'<div class="small muted" style="margin:0 0 10px" id="sd-sl">'+wkSMLabel()+'</div>'
+    +'<div class="wk-op" style="margin-bottom:12px"><div class="grow"><b>Двойной оклад</b><div class="small muted">Оклад за эту смену ×2 (пики без изменений)</div></div><label class="wk-switch"><input type="checkbox" id="sd-dbl" onchange="wkDblCh()"'+(wkDraft.double?' checked':'')+'><span class="tk"></span></label></div>'
     +'<div class="field" style="margin-bottom:2px"><label>Пики за смену</label><div id="sd-ops"></div></div>'
     +'<div class="wk-calc" id="sd-calc"></div>'
     +(wkDraft.id?'<button class="btn btn-block" style="margin-top:8px;color:var(--red)" onclick="wkDelDay()">Удалить смену</button>':'');
@@ -1987,10 +2000,10 @@ function wkSMLabel(){
   const brk=Math.max(0,Math.round(wkDraft.brk||0));
   return 'Смена: <b style="color:var(--text)">'+wkHM(mins)+'</b> &nbsp;Перерыв: <b style="color:var(--text)">'+wkHM(brk)+'</b>';
 }
-function wkBrkCh(){
-  const el=document.getElementById('sd-brk');
-  wkDraft.brk=Math.max(0,Math.round(+((el&&el.value)||0)||0));
-  const sl=document.getElementById('sd-sl');if(sl)sl.innerHTML=wkSMLabel();
+function wkDblCh(){
+  const el=document.getElementById('sd-dbl');
+  wkDraft.double=!!(el&&el.checked);
+  wkRenderCalc();
 }
 function wkTimeCh(){
   wkDraft.start=document.getElementById('sd-start').value||'09:00';
@@ -2001,7 +2014,7 @@ function wkTimeCh(){
 }
 function wkRenderCalc(){
   const el=document.getElementById('sd-calc');if(!el)return;
-  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops});
+  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops,double:wkDraft.double});
   el.innerHTML='<div class="row"><span>Всего пиков</span><b>'+cc.peaks+' шт.</b></div>'
     +'<div class="row"><span>Пики заработано</span><b>'+wkMoney(cc.pay)+'</b></div>'
     +'<div class="row"><span>Оклад за день</span><b>'+wkMoney(cc.base)+'</b></div>'
@@ -2009,9 +2022,9 @@ function wkRenderCalc(){
     +'<div class="row total"><span>На руки за день</span><b style="color:var(--green)">'+wkMoney(cc.net)+'</b></div>';
 }
 function wkSaveDay(){
-  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops});
+  const cc=wkCalc({start:wkDraft.start,end:wkDraft.end,ops:wkDraft.ops,double:wkDraft.double});
   const done=cc.peaks>0;
-  const sh={id:wkDraft.id||uid(),date:wkDay,kind:'shift',typeId:wkDraft.typeId||'custom',start:wkDraft.start,end:wkDraft.end,brk:Math.max(0,Math.round(wkDraft.brk||0)),hours:cc.hours,ops:wkDraft.ops,note:'',done:done,amount:done?+cc.net.toFixed(2):0};
+  const sh={id:wkDraft.id||uid(),date:wkDay,kind:'shift',typeId:wkDraft.typeId||'custom',start:wkDraft.start,end:wkDraft.end,brk:Math.max(0,Math.round(wkDraft.brk||0)),double:!!wkDraft.double,hours:cc.hours,ops:wkDraft.ops,note:'',done:done,amount:done?+cc.net.toFixed(2):0};
   const i=(DB.work||[]).findIndex(function(w){return w.id===wkDraft.id;});
   if(i>=0){DB.work[i]=sh;}
   else{
@@ -2030,7 +2043,7 @@ function wkDelDay(){
 }
 function wkOpenCfg(){
   const c=wkCfg();
-  let html=sheetHead('Калькулятор зарплаты','Сохранить','wkSaveCfg()')
+  let html=wkGlassHead('Калькулятор зарплаты','Сохранить','wkSaveCfg()')
     +'<div class="field"><label>Оклад за смену, ₽</label><input type="number" step="0.01" class="wk-in" style="width:100%" id="pc-sal" value="'+c.sal+'"></div>'
     +'<div class="field"><label>Длина смены, ч (оклад считается за эту длину)</label><input type="number" step="0.5" class="wk-in" style="width:100%" id="pc-norm" value="'+c.norm+'"></div>'
     +'<div class="field"><label>Базовая ставка пика, ₽</label><input type="number" step="0.01" class="wk-in" style="width:100%" id="pc-base" value="'+c.peakBase+'"></div>'
@@ -2176,9 +2189,9 @@ function wkAnaCard(){
 }
 function wkOpenAnalytics(){
   const d=wkAnaData();
-  if(!d.shifts){openSheet(sheetHead('Аналитика','Готово','closeSheets()')+'<div class="small muted" style="padding:12px 0">Смен пока нет — заполни календарь.</div>');return;}
+  if(!d.shifts){openSheet(wkGlassHead('Аналитика зарплаты',null,null)+'<div class="small muted" style="padding:12px 0">Смен пока нет — заполни календарь.</div>');return;}
   const entries=Object.keys(d.agg).map(function(k){const t=wkCfg().types.find(function(x){return x.id===k;});return {k:k,nm:t?t.nm:'Другое',v:d.agg[k]};}).sort(function(a,b){return b.v-a.v;});
-  let html=sheetHead('Аналитика зарплаты','Готово','closeSheets()');
+  let html=wkGlassHead('Аналитика зарплаты',null,null);
   html+='<div style="display:flex;align-items:center;gap:16px;margin:6px 0 10px">'
     +wkDonutHTML(entries.map(function(e){return e.v;}),entries.map(function(e,i){return ANA_PAL[i%ANA_PAL.length];}),168,String(d.peaks),'пиков всего')
     +'<div class="grow" style="min-width:0">'
@@ -2233,15 +2246,123 @@ function wkPayParts(y,m){
   }
   return list;
 }
+function wkGlassHead(title,saveLabel,saveFn){
+  return '<div class="wk-sheet-head"><button class="wk-glass" onclick="closeSheets()">Отмена</button>'+(saveLabel?'<button class="wk-glass save" onclick="'+saveFn+'">'+h(saveLabel)+'</button>':'')+'</div>'
+    +'<div class="wk-sheet-title"><div class="dt">'+h(title)+'</div></div>';
+}
+function wkDateLabel(d){
+  const y=+d.slice(0,4),m=+d.slice(5,7)-1,dd=+d.slice(8);
+  const n=new Date();
+  return dd+' '+MONTHS[m]+(y===n.getFullYear()?'':' '+y);
+}
+function wkAdjustList(items){
+  const out=items.map(function(x){return {d:x.d,a:x.a};});
+  const add=function(d,a,nm,kind){
+    const i=out.findIndex(function(x){return x.d===d;});
+    if(i>=0)out[i].a+=a;else out.push({d:d,a:a,nm:nm,kind:kind});
+  };
+  (DB.bonuses||[]).forEach(function(b){add(b.payDate,b.net||0,b.nm,'bonus');});
+  (DB.adjusts||[]).forEach(function(k){add(k.payDate,-(k.amount||0),k.nm,'adj');});
+  out.sort(function(x,y){return x.d<y.d?-1:1;});
+  return out;
+}
+function wkPayRowHTML(x){
+  const lbl=x.kind==='bonus'?('Премия «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):x.kind==='adj'?('КП «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):('<b style="color:var(--text)">'+wkDateLabel(x.d)+'</b>');
+  return lbl+' — <b style="color:'+(x.a<0?'var(--red)':'var(--text)')+'">'+wkMoney(x.a)+'</b>';
+}
+function wkPayRowsHTML(key,p15,ok21,p31,p2){
+  let base;
+  if(key==='2026-12')base=[{d:'2026-12-25',a:p15},{d:'2026-12-29',a:ok21},{d:'2027-01-15',a:p31}];
+  else{const y=+key.slice(0,4),m=+key.slice(5)-1;base=[{d:key+'-25',a:p15},{d:iso(new Date(y,m+1,10)),a:p2}];}
+  const rows=wkAdjustList(base);
+  return '<div class="small muted" style="margin-top:10px;line-height:2">'+rows.map(wkPayRowHTML).join('<br>')+'</div>';
+}
+function wkBonusNet(amt){const c=wkCfg();return (+amt||0)*(1-(c.ndfl||13)/100);}
+function wkNextPay10(){
+  const n=new Date();
+  return iso(n.getDate()<=10?new Date(n.getFullYear(),n.getMonth(),10):new Date(n.getFullYear(),n.getMonth()+1,10));
+}
+var wkEdit=null;
+function wkOpenBonus(){
+  const list=(DB.bonuses||[]).slice().sort(function(a,b){return a.payDate<b.payDate?1:-1;});
+  let html=wkGlassHead('Премия',null,null)+'<div class="ios-group" style="margin-top:4px">';
+  if(!list.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">Премий пока нет</div>';
+  list.forEach(function(b){html+='<div class="ios-row"><div style="min-width:0"><div>'+h(b.nm)+'</div><div class="small muted">'+wkDateLabel(b.payDate)+' · на руки '+wkMoney(b.net||0)+'</div></div><div style="display:flex;align-items:center;gap:10px"><b style="white-space:nowrap;color:var(--green)">+'+wkMoney(b.amount||0)+'</b><button class="wk-del" onclick="wkDelBonus(\''+b.id+'\')" aria-label="Удалить">✕</button></div></div>';});
+  html+='</div><button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkBonusEditor()">+ Добавить премию</button>';
+  openSheet(html);
+}
+function wkBonusEditor(b){
+  wkEdit=b?{id:b.id,name:b.nm,amount:b.amount,payDate:b.payDate}:{id:null,name:'',amount:'',payDate:wkNextPay10()};
+  const n=new Date();
+  let html=wkGlassHead(wkEdit.id?'Редактировать премию':'Добавить премию','Сохранить','wkSaveBonus()')
+    +'<div class="field"><label>Название премии</label><input type="text" class="wk-in" style="width:100%" id="eb-nm" value="'+h(wkEdit.name)+'" placeholder="Например: Премия за смену"></div>'
+    +'<div class="field"><label>Сумма (до вычета), ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="eb-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00" oninput="wkEditCalc()"></div>'
+    +'<div class="small muted" style="line-height:1.7">Текущий месяц: <b style="color:var(--text)">'+MONTHS_NOM[n.getMonth()]+' '+n.getFullYear()+'</b><br>Выплата: <b style="color:var(--text)">'+wkDateLabel(wkEdit.payDate)+'</b> (ближайшее 10-е)<br>На руки: <b style="color:var(--green)" id="eb-net">'+wkMoney(wkBonusNet(wkEdit.amount))+'</b> · НДФЛ '+(wkCfg().ndfl||13)+'%</div>';
+  openSheet(html);
+}
+function wkEditCalc(){
+  const am=+((document.getElementById('eb-am')||{}).value||0)||0;
+  const el=document.getElementById('eb-net');
+  if(el)el.textContent=wkMoney(wkBonusNet(am));
+}
+function wkSaveBonus(){
+  const nm=(document.getElementById('eb-nm').value||'').trim();
+  const am=+(document.getElementById('eb-am').value||0)||0;
+  if(!nm||!am){toast('Укажи название и сумму');return;}
+  DB.bonuses=DB.bonuses||[];
+  const it={id:wkEdit.id||uid(),nm:nm,amount:+am.toFixed(2),payDate:wkEdit.payDate,net:+wkBonusNet(am).toFixed(2)};
+  const i=DB.bonuses.findIndex(function(x){return x.id===wkEdit.id;});
+  if(i>=0)DB.bonuses[i]=it;else DB.bonuses.push(it);
+  save();closeSheets();renderWork();toast('Премия сохранена — выплата '+wkDateLabel(it.payDate));
+}
+function wkDelBonus(id){DB.bonuses=(DB.bonuses||[]).filter(function(x){return x.id!==id;});save();renderWork();wkOpenBonus();}
+function wkOpenAdj(){
+  const list=(DB.adjusts||[]).slice().sort(function(a,b){return a.payDate<b.payDate?1:-1;});
+  let html=wkGlassHead('Корректирующий показатель',null,null)+'<div class="ios-group" style="margin-top:4px">';
+  if(!list.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">КП пока нет</div>';
+  list.forEach(function(k){html+='<div class="ios-row"><div style="min-width:0"><div>'+h(k.nm)+'</div><div class="small muted">'+wkDateLabel(k.payDate)+'</div></div><div style="display:flex;align-items:center;gap:10px"><b style="white-space:nowrap;color:var(--red)">−'+wkMoney(k.amount||0)+'</b><button class="wk-del" onclick="wkDelAdj(\''+k.id+'\')" aria-label="Удалить">✕</button></div></div>';});
+  html+='</div><button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkAdjEditor()">+ Добавить КП</button>';
+  openSheet(html);
+}
+function wkAdjDates(){
+  const n=new Date();
+  return [new Date(n.getFullYear(),n.getMonth()-1,10),new Date(n.getFullYear(),n.getMonth(),10),new Date(n.getFullYear(),n.getMonth()+1,10)];
+}
+function wkAdjPills(){
+  const ds=wkAdjDates();
+  return ds.map(function(d){const s=iso(d);return '<button class="chip'+(wkEdit&&wkEdit.payDate===s?' on':'')+'" onclick="wkAdjPick(\''+s+'\')"><span class="wk-dot" style="background:'+(wkEdit&&wkEdit.payDate===s?'#0A84FF':'#8E8E93')+'"></span>'+wkDateLabel(s)+'</button>';}).join('');
+}
+function wkAdjEditor(k){
+  const n=new Date();
+  wkEdit=k?{id:k.id,name:k.nm,amount:k.amount,payDate:k.payDate}:{id:null,name:'',amount:'',payDate:iso(new Date(n.getFullYear(),n.getMonth(),10))};
+  let html=wkGlassHead(wkEdit.id?'Редактировать КП':'Добавить КП','Сохранить','wkSaveAdj()')
+    +'<div class="field"><label>Название КП</label><input type="text" class="wk-in" style="width:100%" id="ea-nm" value="'+h(wkEdit.name)+'" placeholder="Например: Удержание за недостачу"></div>'
+    +'<div class="field"><label>Сумма вычета, ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="ea-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00"></div>'
+    +'<div class="field"><label>Дата зарплаты — вычесть из выплаты</label><div class="wk-typechips" id="ea-dates">'+wkAdjPills()+'</div></div>';
+  openSheet(html);
+}
+function wkAdjPick(d){if(!wkEdit)return;wkEdit.payDate=d;const el=document.getElementById('ea-dates');if(el)el.innerHTML=wkAdjPills();}
+function wkSaveAdj(){
+  const nm=(document.getElementById('ea-nm').value||'').trim();
+  const am=+(document.getElementById('ea-am').value||0)||0;
+  if(!nm||!am){toast('Укажи название и сумму');return;}
+  DB.adjusts=DB.adjusts||[];
+  const it={id:wkEdit.id||uid(),nm:nm,amount:+am.toFixed(2),payDate:wkEdit.payDate};
+  const i=DB.adjusts.findIndex(function(x){return x.id===wkEdit.id;});
+  if(i>=0)DB.adjusts[i]=it;else DB.adjusts.push(it);
+  save();closeSheets();renderWork();toast('КП сохранено — вычет из выплаты '+wkDateLabel(it.payDate));
+}
+function wkDelAdj(id){DB.adjusts=(DB.adjusts||[]).filter(function(x){return x.id!==id;});save();renderWork();wkOpenAdj();}
 function wkPayHistory(){
   const months={};(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date)months[w.date.slice(0,7)]=1;});
   let items=[];Object.keys(months).sort().forEach(function(k){wkPayParts(+k.slice(0,4),+k.slice(5)-1).forEach(function(x){items.push(x);});});
+  items=wkAdjustList(items);
   const today=iso(new Date());
   items=items.filter(function(x){return x.d<=today;});
   items.sort(function(a,b){return a.d<b.d?1:-1;});
-  let html=sheetHead('История выплат','Готово','closeSheets()')+'<div class="ios-group" style="margin-top:4px">';
+  let html=wkGlassHead('История выплат',null,null)+'<div class="ios-group" style="margin-top:4px">';
   if(!items.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">Пока нет выплат — появятся, когда наступит дата</div>';
-  else items.forEach(function(x){html+='<div class="ios-row"><div>'+fmtDateFull(x.d)+'</div><b style="white-space:nowrap">'+wkMoney(x.a)+'</b></div>';});
+  else items.forEach(function(x){html+='<div class="ios-row"><div style="min-width:0">'+(x.kind==='bonus'?('<div>'+h(x.nm)+'</div><div class="small muted">Премия · '+fmtDateFull(x.d)+'</div>'):x.kind==='adj'?('<div>'+h(x.nm)+'</div><div class="small muted">КП · '+fmtDateFull(x.d)+'</div>'):fmtDateFull(x.d))+'</div><b style="white-space:nowrap;color:'+(x.a<0?'var(--red)':'var(--text)')+'">'+wkMoney(x.a)+'</b></div>';});
   html+='</div>';
   if(items.length)html+='<div class="small muted" style="margin:10px 4px">Всего получено: <b style="color:var(--green)">'+wkMoney(items.reduce(function(s,x){return s+x.a;},0))+'</b></div>';
   openSheet(html);
@@ -2479,7 +2600,7 @@ function splashRun(){
   const aIn=aG?aG.querySelector('.spl-in'):null;
   // фаза 1: A стартует в центре экрана (там, где системная иконка) и плавно встаёт на место в надписи
   if(aG){
-    aG.style.transition='transform .8s cubic-bezier(.45,.05,.3,1)';
+    aG.style.transition='transform .55s cubic-bezier(.45,.05,.3,1)';
     requestAnimationFrame(function(){requestAnimationFrame(function(){
       aG.style.transform='translate(0px,0px) scale(1)';
     });});
@@ -2487,7 +2608,7 @@ function splashRun(){
   // izat проявляются после приезда A
   ['l-i','l-z','l-a2','l-t'].forEach(function(cls,i){
     const inner=document.querySelector('#splash .'+cls+' .spl-in');
-    if(inner)inner.style.animationDelay=(800+i*90)+'ms';
+    if(inner)inner.style.animationDelay=(600+i*80)+'ms';
   });
   // фаза 2: буквы едут к A, A — навстречу в центр; в конце A остаётся в центре
   setTimeout(function(){
@@ -2501,7 +2622,7 @@ function splashRun(){
       const tx=vb.cx-(b.x+b.width/2);
       inner.style.animation='none';
       inner.style.opacity='1';
-      inner.style.transitionDelay=(i*90)+'ms';
+      inner.style.transitionDelay=(i*70)+'ms';
       inner.style.transformBox='fill-box';
       inner.style.transformOrigin='50% 100%';
       inner.classList.add('spl-l');
@@ -2513,15 +2634,15 @@ function splashRun(){
     if(aG&&aIn){
       const b=aG.getBBox();
       const tx=vb.cx-(b.x+b.width/2), ty=vb.cy-(b.y+b.height/2);
-      aG.style.transition='transform .95s cubic-bezier(.45,.05,.3,1)';
+      aG.style.transition='transform .7s cubic-bezier(.45,.05,.3,1)';
       aG.style.transform='translate('+tx+'px,'+ty+'px)';
     }
     setTimeout(function(){
       if(aIn){aIn.style.animation='none';aIn.style.opacity='1';aIn.classList.add('pulse');}
-    },1050);
-    setTimeout(function(){if(!sp.dataset.done)sp.classList.add('hide');},1650);
-    setTimeout(unlock,2150);
-  },1800);
+    },850);
+    setTimeout(function(){if(!sp.dataset.done)sp.classList.add('hide');},1450);
+    setTimeout(unlock,1950);
+  },1150);
 }
 splashRun();
 </script>
