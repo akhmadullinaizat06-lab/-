@@ -376,6 +376,13 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
 .wk-switch input:checked+.tk::after{transform:translateX(20px)}
 .wk-pill{display:inline-block;padding:9px 15px;border-radius:18px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.12);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
 .wk-pill.on{background:rgba(10,132,255,.22);border-color:rgba(10,132,255,.55);color:#5AA9FF}
+.pay-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:18px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.12);font-size:13.5px;font-weight:600;color:var(--text)}
+.pay-pill .kind{color:var(--muted);font-weight:500}
+.pay-pill.salary{background:rgba(10,132,255,.14);border-color:rgba(10,132,255,.4)}
+.pay-pill.advance{background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.4)}
+.pay-pill.fix{border-style:dashed;opacity:.85}
+.pay-month{font-size:15px;font-weight:700;margin:10px 0 8px;color:var(--text)}
+.pay-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
 
 </style>
 </head>
@@ -609,6 +616,7 @@ function load(){
   if(DB&&!DB.finance)DB.finance=[];
   if(DB&&!DB.bonuses)DB.bonuses=[];
   if(DB&&!DB.adjusts)DB.adjusts=[];
+  if(DB&&!DB.tips)DB.tips=[];
   if(DB&&!DB.content)DB.content={_schema:1,items:[]};
   if(DB&&DB.work.length){
     const tf=DB.work.filter(function(w){return w.kind==='salary';});
@@ -1382,7 +1390,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.6';
+const APP_VERSION='4.7';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1912,12 +1920,12 @@ function wkRenderImpl(){
     +'<div><div class="s">Пиков</div><div class="v">'+mPeaks+'</div></div>'
     +'<div><div class="s">На руки</div><div class="v">'+wkMoney(mNet)+'</div></div>'
     +'</div>'
-    +(key==='2026-12'
-      ?wkPayRowsHTML('2026-12',p1,ok31+pay21,pay31,0)
-      :wkPayRowsHTML(key,p1,0,0,p2))
+    +wkPayRowsList(wkUpcomingPay(3).map(function(p){return {d:p.d,a:wkPayAmountFor(p.d),kind:p.kind};}),true)
     +'<button class="chip" style="width:100%;margin-top:10px;padding:10px" onclick="wkPayHistory()">История выплат</button>'
     +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenBonus()">Премия</button>'
-    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenAdj()">Корректирующий показатель</button>'+(tt);
+    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenAdj()">Корректирующий показатель</button>'
+    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenTips()">Чаевые</button>'
+    +'<button class="chip" style="width:100%;margin-top:8px;padding:10px" onclick="wkOpenPayDates()">Даты зарплат</button>'+(tt);
   wkAnaCard();
   const c=wkCfg();
   document.getElementById('wk-cfg-card').innerHTML=
@@ -2156,6 +2164,11 @@ var ANA_PAL=['#0A84FF','#FF9F0A','#30D158','#BF5AF2','#64D2FF','#FF453A','#8E8E9
 var ANA_MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 function wkAnaData(){
   const agg={};let shifts=0,peaks=0,net=0,hours=0;const byMonth={};
+  const today=iso(new Date());
+  const tips={total:0,got:0,byMonth:{}},bon={total:0,got:0,future:0,byMonth:{}},adj={total:0,got:0,future:0,byMonth:{}};
+  (DB.tips||[]).forEach(function(x){const a=+x.amount||0,mk=(x.payDate||'').slice(0,7);tips.total+=a;if((x.payDate||'z')<=today){tips.got+=a;tips.byMonth[mk]=(tips.byMonth[mk]||0)+a;}});
+  (DB.bonuses||[]).forEach(function(b){const v=b.net||0,mk=(b.payDate||'').slice(0,7);bon.total+=v;if((b.payDate||'z')<=today){bon.got+=v;bon.byMonth[mk]=(bon.byMonth[mk]||0)+v;}else bon.future+=v;});
+  (DB.adjusts||[]).forEach(function(k){const a=+k.amount||0,mk=(k.payDate||'').slice(0,7);adj.total+=a;if((k.payDate||'z')<=today){adj.got+=a;adj.byMonth[mk]=(adj.byMonth[mk]||0)+a;}else adj.future+=a;});
   (DB.work||[]).forEach(function(w){
     if(w.kind!=='shift'||!w.date)return;
     const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
@@ -2164,7 +2177,11 @@ function wkAnaData(){
     Object.keys(n).forEach(function(k){if(n[k])agg[k]=(agg[k]||0)+n[k];});
     const mk=w.date.slice(0,7);byMonth[mk]=(byMonth[mk]||0)+cc.net;
   });
-  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,byMonth:byMonth};
+  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,byMonth:byMonth,tips:tips,bon:bon,adj:adj};
+}
+function wkMonthIncome(mk){
+  const d=wkAnaData();
+  return (d.byMonth[mk]||0)+(d.tips.byMonth[mk]||0)+(d.bon.byMonth[mk]||0)-(d.adj.byMonth[mk]||0);
 }
 function wkDonutHTML(vals,cols,size,cb,cs){
   const total=vals.reduce(function(a,b){return a+b;},0);
@@ -2185,7 +2202,7 @@ function wkAnaCard(){
   const entries=Object.keys(d.agg).map(function(k){const t=wkCfg().types.find(function(x){return x.id===k;});return {k:k,nm:t?t.nm:'Другое',v:d.agg[k]};}).sort(function(a,b){return b.v-a.v;});
   const donut=wkDonutHTML(entries.map(function(e){return e.v;}),entries.map(function(e,i){return ANA_PAL[i%ANA_PAL.length];}),104,String(d.peaks),'пиков');
   el.innerHTML='<div style="display:flex;align-items:center;gap:14px">'+donut
-    +'<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:17px">Аналитика</div><div class="small muted">'+d.shifts+' смен · '+d.peaks+' пиков</div><div style="font-weight:800;font-size:20px;color:var(--green);margin-top:2px">'+wkMoney(d.net)+'</div><div class="small muted">заработано всего</div><div class="small" style="margin-top:6px;color:var(--blue);font-weight:600">Открыть подробно ›</div></div></div>';
+    +'<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:17px">Аналитика</div><div class="small muted">'+d.shifts+' смен · '+d.peaks+' пиков</div><div style="font-weight:800;font-size:20px;color:var(--green);margin-top:2px">'+wkMoney(d.net+(d.tips?d.tips.total:0)+(d.bon?d.bon.total:0)-(d.adj?d.adj.total:0))+'</div><div class="small muted">всего на руки</div><div class="small" style="margin-top:6px;color:var(--blue);font-weight:600">Открыть подробно ›</div></div></div>';
 }
 function wkOpenAnalytics(){
   const d=wkAnaData();
@@ -2201,11 +2218,12 @@ function wkOpenAnalytics(){
   html+='<div class="field"><label>Распределение пиков по операциям</label>'
     +entries.map(function(e,i){const pc=d.peaks?Math.round(e.v/d.peaks*100):0;return '<div class="ana-row"><span class="wk-dot" style="background:'+ANA_PAL[i%ANA_PAL.length]+'"></span><div class="grow" style="min-width:0">'+h(e.nm)+'</div><div class="small muted" style="margin-right:8px">'+pc+'%</div><b>'+e.v+'</b></div>';}).join('')
     +'</div>';
-  const mks=Object.keys(d.byMonth).sort().slice(-8);
+  const mks=Object.keys(d.byMonth).concat(Object.keys(d.tips.byMonth),Object.keys(d.bon.byMonth),Object.keys(d.adj.byMonth)).filter(function(v,i,a){return a.indexOf(v)===i;}).sort().slice(-8);
   if(mks.length){
-    const maxV=Math.max.apply(null,mks.map(function(k){return d.byMonth[k];}));
-    html+='<div class="field"><label>Заработано по месяцам</label><div class="ana-bars">'
-      +mks.map(function(k){return '<div><div class="small" style="font-size:10.5px;color:var(--muted);white-space:nowrap">'+wkShort(d.byMonth[k])+'</div><div class="ana-bar" style="height:'+Math.max(5,Math.round(d.byMonth[k]/maxV*95))+'px"></div><div class="small" style="font-size:10.5px;color:var(--muted)">'+MON[+k.slice(5)-1]+'</div></div>';}).join('')
+    const vals=mks.map(function(k){return wkMonthIncome(k);});
+    const maxV=Math.max.apply(null,vals.concat([1]));
+    html+='<div class="field"><label>Доход по месяцам (смены + чаевые + премии − КП)</label><div class="ana-bars">'
+      +mks.map(function(k,i){return '<div><div class="small" style="font-size:9.5px;color:var(--muted);line-height:1.15">'+wkMoney(vals[i])+'</div><div class="ana-bar" style="height:'+Math.max(5,Math.round(Math.max(0,vals[i])/maxV*95))+'px"></div><div class="small" style="font-size:10.5px;color:var(--muted)">'+MON[+k.slice(5)-1]+'</div></div>';}).join('')
       +'</div></div>';
   }
   let best={d:'',v:-1};
@@ -2213,38 +2231,140 @@ function wkOpenAnalytics(){
     if(w.kind!=='shift'||!w.date)return;const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
     if(cc.peaks>best.v)best={d:w.date,v:cc.peaks};
   });
-  let bestM={m:'',v:-1};Object.keys(d.byMonth).forEach(function(k){if(d.byMonth[k]>bestM.v)bestM={m:k,v:d.byMonth[k]};});
+  let bestM={m:'',v:-1};
+  const mkAll={};Object.keys(d.byMonth).concat(Object.keys(d.tips.byMonth),Object.keys(d.bon.byMonth),Object.keys(d.adj.byMonth)).forEach(function(k){mkAll[k]=1;});
+  Object.keys(mkAll).forEach(function(k){const v=wkMonthIncome(k);if(v>bestM.v)bestM={m:k,v:v};});
   html+='<div class="field"><label>Рекорды</label>'
     +'<div class="ana-row"><div class="grow">Лучший день — '+h(fmtDateFull(best.d))+'</div><b>'+best.v+' пиков</b></div>'
     +'<div class="ana-row" style="border-bottom:none"><div class="grow">Лучший месяц — '+ANA_MON[+bestM.m.slice(5)-1]+' '+bestM.m.slice(0,4)+'</div><b>'+wkMoney(bestM.v)+'</b></div>'
     +'</div>';
+  // ===== Доходы =====
+  const tipsAll=d.tips.total,bonAll=d.bon.total,adjAll=d.adj.total;
+  const allTotal=d.net+tipsAll+bonAll-adjAll;
+  const gotTotal=d.net+d.tips.got+d.bon.got-d.adj.got;
+  html+='<div class="field"><label>Доходы — всё учтено</label><div class="ios-group">'
+    +'<div class="ana-row"><div class="grow">Смены (оклад + пики)</div><b>'+wkMoney(d.net)+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Чаевые <span class="small muted">('+d.tips.got+' получено)</span></div><b style="color:var(--green)">+'+wkMoney(tipsAll)+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Премии'+(d.bon.future>0?' <span class="small muted">(ожидается '+wkMoney(d.bon.future)+')</span>':'')+'</div><b style="color:var(--green)">+'+wkMoney(bonAll)+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Корректирующие показатели</div><b style="color:var(--red)">−'+wkMoney(adjAll)+'</b></div>'
+    +'<div class="ana-row" style="background:rgba(48,209,88,.07)"><div class="grow"><b>Итого на руки</b></div><b style="color:var(--green)">'+wkMoney(allTotal)+'</b></div>'
+    +'<div class="ana-row" style="border-bottom:none"><div class="grow">Из них получено</div><b>'+wkMoney(gotTotal)+'</b></div>'
+    +'</div></div>';
+  // ===== Показатели работы =====
+  let bSum=0,pSum=0;
+  (DB.work||[]).forEach(function(w){if(w.kind!=='shift'||!w.date)return;const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;bSum+=cc.base;pSum+=cc.pay;});
+  const peakShare=Math.round(pSum/Math.max(1,bSum+pSum)*100);
+  const mksAll={};Object.keys(d.byMonth).concat(Object.keys(d.tips.byMonth),Object.keys(d.bon.byMonth),Object.keys(d.adj.byMonth)).forEach(function(k){mksAll[k]=1;});
+  const mArr=Object.keys(mksAll).sort().filter(function(k){return wkMonthIncome(k)>0;});
+  const avgMonth=mArr.length?mArr.reduce(function(s,k){return s+wkMonthIncome(k);},0)/mArr.length:0;
+  const pph=d.hours?d.peaks/d.hours:0;
+  let spw=0;
+  if(d.shifts>0){
+    const ds=[];(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date){const cc=wkCalc(w);if(w.done||cc.peaks>0)ds.push(w.date);}});
+    ds.sort();
+    const days=Math.max(1,Math.round((parse(ds[ds.length-1])-parse(ds[0]))/86400000)+1);
+    spw=d.shifts/Math.max(1,days/7);
+  }
+  const now=new Date();
+  const curK=iso(now).slice(0,7);
+  const pdt=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const prevK=pdt.getFullYear()+'-'+String(pdt.getMonth()+1).padStart(2,'0');
+  const curV=wkMonthIncome(curK),prevV=wkMonthIncome(prevK);
+  let trend='—';
+  if(prevV>0&&curV>0){const pc=Math.round((curV-prevV)/prevV*100);trend=(pc>=0?'+':'')+pc+'%';}
+  let d30=0;const lim=new Date(now.getFullYear(),now.getMonth(),now.getDate()-30);
+  (DB.work||[]).forEach(function(w){if(w.kind!=='shift'||!w.date)return;const dd=parse(w.date);if(dd>=lim){const cc=wkCalc(w);if(w.done||cc.peaks>0)d30+=cc.net;}});
+  (DB.tips||[]).forEach(function(x){if(parse(x.payDate||'')>=lim)d30+=+x.amount||0;});
+  (DB.bonuses||[]).forEach(function(b){if(parse(b.payDate||'')>=lim)d30+=b.net||0;});
+  (DB.adjusts||[]).forEach(function(k){if(parse(k.payDate||'')>=lim)d30-=+k.amount||0;});
+  html+='<div class="field"><label>Показатели работы</label><div class="ios-group">'
+    +'<div class="ana-row"><div class="grow">Средний доход за смену</div><b>'+wkMoney(d.net/Math.max(1,d.shifts))+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Средний доход в месяц</div><b>'+wkMoney(avgMonth)+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Доход за последние 30 дней</div><b>'+wkMoney(d30)+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Пиков в час</div><b>'+(pph?pph.toFixed(1).replace('.',','):'—')+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Смен в неделю</div><b>'+(spw?spw.toFixed(1).replace('.',','):'—')+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Доля пиков в доходе</div><b>'+peakShare+'%</b></div>'
+    +'<div class="ana-row"><div class="grow">'+MONTHS_NOM[now.getMonth()]+' к '+MONTHS_NOM[pdt.getMonth()]+'</div><b style="color:'+((trend[0]==='+')?'var(--green)':'var(--red)')+'">'+trend+'</b></div>'
+    +'</div></div>';
   openSheet(html);
+}
+function wkPayRules(){
+  const st=DB.settings||{};
+  const arr=(st.payDays&&st.payDays.length)?st.payDays.slice():[{d:10,kind:'salary'},{d:25,kind:'advance'}];
+  arr.sort(function(a,b){return a.d-b.d;});
+  return arr;
+}
+function wkSaveRules(arr){DB.settings=DB.settings||{};DB.settings.payDays=arr;save();}
+function wkMonthDates(y,m){
+  const key=y+'-'+String(m+1).padStart(2,'0');
+  if(key==='2026-12')return [{d:'2026-12-25',kind:'advance',fix:true},{d:'2026-12-29',kind:'salary',fix:true}];
+  const dim=new Date(y,m+1,0).getDate();
+  return wkPayRules().filter(function(r){return r.d<=dim;}).map(function(r){return {d:key+'-'+String(r.d).padStart(2,'0'),kind:r.kind};});
+}
+function wkShiftAgg(y,m,d1,d2){
+  const key=y+'-'+String(m+1).padStart(2,'0');
+  const ndf=1-(wkCfg().ndfl||13)/100;
+  let net=0,base=0,pay=0;
+  (DB.work||[]).forEach(function(w){
+    if(w.kind!=='shift'||!w.date||!w.date.startsWith(key))return;
+    const dn=+w.date.slice(8);
+    if(dn<d1||dn>d2)return;
+    const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
+    net+=cc.net;base+=cc.base;pay+=cc.pay;
+  });
+  return {net:net,baseNet:base*ndf,payNet:pay*ndf};
+}
+function wkPayAmountFor(pd){
+  const y=+pd.slice(0,4),m=+pd.slice(5,7)-1;
+  const key=y+'-'+String(m+1).padStart(2,'0');
+  if(key==='2026-12'){
+    if(pd==='2026-12-25')return wkShiftAgg(y,m,1,15).net;
+    if(pd==='2026-12-29')return wkShiftAgg(y,m,16,31).baseNet+wkShiftAgg(y,m,16,21).payNet;
+    return 0;
+  }
+  if(pd==='2027-01-15')return wkShiftAgg(2026,11,22,31).payNet;
+  const dates=wkMonthDates(y,m);
+  const kind=dates.find(function(x){return x.d===pd;});
+  if(!kind)return 0;
+  const same=dates.filter(function(x){return x.kind===kind.kind;});
+  if(same.length>1&&same[0].d!==pd)return 0;
+  if(kind.kind==='advance')return wkShiftAgg(y,m,1,15).net;
+  let pm=y,pmm=m-1;if(pmm<0){pmm=11;pm--;}
+  if(pm+'-'+String(pmm+1).padStart(2,'0')==='2026-12')return 0;
+  return wkShiftAgg(pm,pmm,16,31).net;
+}
+function wkUpcomingPay(n){
+  const today=iso(new Date());
+  const n0=new Date();
+  let out=[];
+  for(let k=0;k<n+4;k++){
+    const dt=new Date(n0.getFullYear(),n0.getMonth()+k,1);
+    if(wkSpecialKey(dt.getFullYear(),dt.getMonth())){
+      ['2026-12-25','2026-12-29','2027-01-15'].forEach(function(d){if(d>=today)out.push({d:d,kind:d==='2026-12-25'?'advance':'salary',fix:true});});
+    }else{
+      wkMonthDates(dt.getFullYear(),dt.getMonth()).forEach(function(x){if(x.d>=today)out.push(x);});
+    }
+    if(out.length>=n)break;
+  }
+  out.sort(function(a,b){return a.d<b.d?-1:1;});
+  return out.slice(0,n);
+}
+function wkSpecialKey(y,m){return y+'-'+String(m+1).padStart(2,'0')==='2026-12';}
+function wkNextSalaryDate(){
+  const s=wkUpcomingPay(24).find(function(x){return x.kind==='salary';});
+  if(s)return s.d;
+  const n=new Date();
+  return iso(n.getDate()<=10?new Date(n.getFullYear(),n.getMonth(),10):new Date(n.getFullYear(),n.getMonth()+1,10));
 }
 function wkPayParts(y,m){
   const key=y+'-'+String(m+1).padStart(2,'0');
-  const ndf=1-(wkCfg().ndfl||13)/100;
-  let p15=0,ok31=0,pay21=0,pay31=0;
-  (DB.work||[]).forEach(function(w){
-    if(w.kind!=='shift'||!w.date||!w.date.startsWith(key))return;
-    const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
-    const dn=+w.date.slice(8);
-    if(dn<=15)p15+=cc.net;
-    else{ok31+=cc.base*ndf;if(dn<=21)pay21+=cc.pay*ndf;else pay31+=cc.pay*ndf;}
-  });
-  const list=[];
-  if(key==='2026-12'){
-    list.push({d:'2026-12-25',a:p15});
-    list.push({d:'2026-12-29',a:ok31+pay21});
-    list.push({d:'2027-01-15',a:pay31});
+  let dates;
+  if(wkSpecialKey(y,m)){
+    dates=[{d:'2026-12-25',kind:'advance'},{d:'2026-12-29',kind:'salary'},{d:'2027-01-15',kind:'salary'}];
   }else{
-    let p2=0;
-    (DB.work||[]).forEach(function(w){
-      if(w.kind==='shift'&&w.date&&w.date.startsWith(key)&&+w.date.slice(8)>15){const cc=wkCalc(w);if(w.done||cc.peaks>0)p2+=cc.net;}
-    });
-    list.push({d:key+'-25',a:p15});
-    list.push({d:(m===11?y+1:y)+'-'+String((m+1)%12+1).padStart(2,'0')+'-10',a:p2});
+    dates=wkMonthDates(y,m);
   }
-  return list;
+  return dates.map(function(x){return {d:x.d,kind:x.kind,a:wkPayAmountFor(x.d)};});
 }
 function wkGlassHead(title,saveLabel,saveFn){
   return '<div class="wk-sheet-head"><button class="wk-glass" onclick="closeSheets()">Отмена</button>'+(saveLabel?'<button class="wk-glass save" onclick="'+saveFn+'">'+h(saveLabel)+'</button>':'')+'</div>'
@@ -2262,25 +2382,41 @@ function wkAdjustList(items){
     if(i>=0)out[i].a+=a;else out.push({d:d,a:a,nm:nm,kind:kind});
   };
   (DB.bonuses||[]).forEach(function(b){add(b.payDate,b.net||0,b.nm,'bonus');});
+  (DB.tips||[]).forEach(function(x){add(x.payDate,x.amount||0,'Чаевые','tip');});
   (DB.adjusts||[]).forEach(function(k){add(k.payDate,-(k.amount||0),k.nm,'adj');});
   out.sort(function(x,y){return x.d<y.d?-1:1;});
   return out;
 }
 function wkPayRowHTML(x){
-  const lbl=x.kind==='bonus'?('Премия «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):x.kind==='adj'?('КП «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):('<b style="color:var(--text)">'+wkDateLabel(x.d)+'</b>');
+  const lbl=x.kind==='bonus'?('Премия «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):x.kind==='adj'?('КП «'+h(x.nm||'')+'» — '+wkDateLabel(x.d)):x.kind==='tip'?('Чаевые — '+wkDateLabel(x.d)):('<b style="color:var(--text)">'+wkDateLabel(x.d)+'</b>');
   return lbl+' — <b style="color:'+(x.a<0?'var(--red)':'var(--text)')+'">'+wkMoney(x.a)+'</b>';
 }
-function wkPayRowsHTML(key,p15,ok21,p31,p2){
-  let base;
-  if(key==='2026-12')base=[{d:'2026-12-25',a:p15},{d:'2026-12-29',a:ok21},{d:'2027-01-15',a:p31}];
-  else{const y=+key.slice(0,4),m=+key.slice(5)-1;base=[{d:key+'-25',a:p15},{d:iso(new Date(y,m+1,10)),a:p2}];}
-  const rows=wkAdjustList(base);
+function wkPayRowsList(base,onlyFuture){
+  let rows=wkAdjustList(base);
+  if(onlyFuture){const today=iso(new Date());rows=rows.filter(function(x){return x.d>=today;});}
+  rows.sort(function(x,y){return x.d<y.d?-1:1;});
   return '<div class="small muted" style="margin-top:10px;line-height:2">'+rows.map(wkPayRowHTML).join('<br>')+'</div>';
 }
+function wkPayRowsHTML(key,p15,ok21,p31,p2){return wkPayRowsList(wkPayParts(+key.slice(0,4),+key.slice(5,7)-1),false);}
 function wkBonusNet(amt){const c=wkCfg();return (+amt||0)*(1-(c.ndfl||13)/100);}
-function wkNextPay10(){
+function wkNextSalaryDate(){
+  const s=wkUpcomingPay(24).find(function(x){return x.kind==='salary';});
+  if(s)return s.d;
   const n=new Date();
   return iso(n.getDate()<=10?new Date(n.getFullYear(),n.getMonth(),10):new Date(n.getFullYear(),n.getMonth()+1,10));
+}
+function wkSalaryDates3(){
+  const n=new Date();
+  const seen={};let out=[];
+  for(let k=-1;k<=1;k++){
+    const dt=new Date(n.getFullYear(),n.getMonth()+k,1);
+    const y=dt.getFullYear(),m=dt.getMonth();
+    let ds;
+    if(wkSpecialKey(y,m))ds=[{d:'2026-12-29',kind:'salary'},{d:'2027-01-15',kind:'salary'}];
+    else ds=wkMonthDates(y,m).filter(function(x){return x.kind==='salary';});
+    ds.forEach(function(x){if(!seen[x.d]){seen[x.d]=1;out.push(x.d);}});
+  }
+  return out.sort();
 }
 var wkEdit=null;
 function wkOpenBonus(){
@@ -2292,12 +2428,12 @@ function wkOpenBonus(){
   openSheet(html);
 }
 function wkBonusEditor(b){
-  wkEdit=b?{id:b.id,name:b.nm,amount:b.amount,payDate:b.payDate}:{id:null,name:'',amount:'',payDate:wkNextPay10()};
+  wkEdit=b?{id:b.id,name:b.nm,amount:b.amount,payDate:b.payDate}:{id:null,name:'',amount:'',payDate:wkNextSalaryDate()};
   const n=new Date();
   let html=wkGlassHead(wkEdit.id?'Редактировать премию':'Добавить премию','Сохранить','wkSaveBonus()')
     +'<div class="field"><label>Название премии</label><input type="text" class="wk-in" style="width:100%" id="eb-nm" value="'+h(wkEdit.name)+'" placeholder="Например: Премия за смену"></div>'
     +'<div class="field"><label>Сумма (до вычета), ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="eb-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00" oninput="wkEditCalc()"></div>'
-    +'<div class="small muted" style="line-height:1.7">Текущий месяц: <b style="color:var(--text)">'+MONTHS_NOM[n.getMonth()]+' '+n.getFullYear()+'</b><br>Выплата: <b style="color:var(--text)">'+wkDateLabel(wkEdit.payDate)+'</b> (ближайшее 10-е)<br>На руки: <b style="color:var(--green)" id="eb-net">'+wkMoney(wkBonusNet(wkEdit.amount))+'</b> · НДФЛ '+(wkCfg().ndfl||13)+'%</div>';
+    +'<div class="small muted" style="line-height:1.7">Текущий месяц: <b style="color:var(--text)">'+MONTHS_NOM[n.getMonth()]+' '+n.getFullYear()+'</b><br>Выплата: <b style="color:var(--text)">'+wkDateLabel(wkEdit.payDate)+'</b> (ближайшая зарплата)<br>На руки: <b style="color:var(--green)" id="eb-net">'+wkMoney(wkBonusNet(wkEdit.amount))+'</b> · НДФЛ '+(wkCfg().ndfl||13)+'%</div>';
   openSheet(html);
 }
 function wkEditCalc(){
@@ -2324,17 +2460,12 @@ function wkOpenAdj(){
   html+='</div><button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkAdjEditor()">+ Добавить КП</button>';
   openSheet(html);
 }
-function wkAdjDates(){
-  const n=new Date();
-  return [new Date(n.getFullYear(),n.getMonth()-1,10),new Date(n.getFullYear(),n.getMonth(),10),new Date(n.getFullYear(),n.getMonth()+1,10)];
-}
 function wkAdjPills(){
-  const ds=wkAdjDates();
-  return ds.map(function(d){const s=iso(d);return '<button class="chip'+(wkEdit&&wkEdit.payDate===s?' on':'')+'" onclick="wkAdjPick(\''+s+'\')"><span class="wk-dot" style="background:'+(wkEdit&&wkEdit.payDate===s?'#0A84FF':'#8E8E93')+'"></span>'+wkDateLabel(s)+'</button>';}).join('');
+  const ds=wkSalaryDates3();
+  return ds.map(function(s){return '<button class="chip'+(wkEdit&&wkEdit.payDate===s?' on':'')+'" onclick="wkAdjPick(\''+s+'\')"><span class="wk-dot" style="background:'+(wkEdit&&wkEdit.payDate===s?'#0A84FF':'#8E8E93')+'"></span>'+wkDateLabel(s)+'</button>';}).join('');
 }
 function wkAdjEditor(k){
-  const n=new Date();
-  wkEdit=k?{id:k.id,name:k.nm,amount:k.amount,payDate:k.payDate}:{id:null,name:'',amount:'',payDate:iso(new Date(n.getFullYear(),n.getMonth(),10))};
+  wkEdit=k?{id:k.id,name:k.nm,amount:k.amount,payDate:k.payDate}:{id:null,name:'',amount:'',payDate:wkSalaryDates3()[1]||wkNextSalaryDate()};
   let html=wkGlassHead(wkEdit.id?'Редактировать КП':'Добавить КП','Сохранить','wkSaveAdj()')
     +'<div class="field"><label>Название КП</label><input type="text" class="wk-in" style="width:100%" id="ea-nm" value="'+h(wkEdit.name)+'" placeholder="Например: Удержание за недостачу"></div>'
     +'<div class="field"><label>Сумма вычета, ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="ea-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00"></div>'
@@ -2353,6 +2484,78 @@ function wkSaveAdj(){
   save();closeSheets();renderWork();toast('КП сохранено — вычет из выплаты '+wkDateLabel(it.payDate));
 }
 function wkDelAdj(id){DB.adjusts=(DB.adjusts||[]).filter(function(x){return x.id!==id;});save();renderWork();wkOpenAdj();}
+function wkOpenTips(){
+  const list=(DB.tips||[]).slice().sort(function(a,b){return a.payDate<b.payDate?1:-1;});
+  let html=wkGlassHead('Чаевые',null,null)+'<div class="ios-group" style="margin-top:4px">';
+  if(!list.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">Чаевых пока нет</div>';
+  list.forEach(function(x){html+='<div class="ios-row"><div style="min-width:0"><div>Чаевые</div><div class="small muted">'+wkDateLabel(x.payDate)+' · без НДФЛ</div></div><div style="display:flex;align-items:center;gap:10px"><b style="white-space:nowrap;color:var(--green)">+'+wkMoney(x.amount||0)+'</b><button class="wk-del" onclick="wkDelTip(\''+x.id+'\')" aria-label="Удалить">✕</button></div></div>';});
+  html+='</div><button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkTipsEditor()">+ Добавить чаевые</button>';
+  openSheet(html);
+}
+function wkTipsEditor(x){
+  wkEdit=x?{id:x.id,amount:x.amount,payDate:x.payDate}:{id:null,amount:'',payDate:wkNextSalaryDate()};
+  let html=wkGlassHead(wkEdit.id?'Редактировать чаевые':'Добавить чаевые','Сохранить','wkSaveTip()')
+    +'<div class="field"><label>Сумма чаевых, ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="et-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00"></div>'
+    +'<div class="small muted" style="line-height:1.7">Выплата: <b style="color:var(--text)">'+wkDateLabel(wkEdit.payDate)+'</b><br>Чаевые добавляются к сумме на руки полностью, без НДФЛ.</div>';
+  openSheet(html);
+}
+function wkSaveTip(){
+  const am=+(document.getElementById('et-am').value||0)||0;
+  if(!am){toast('Укажи сумму');return;}
+  DB.tips=DB.tips||[];
+  const it={id:wkEdit.id||uid(),amount:+am.toFixed(2),payDate:wkEdit.payDate};
+  const i=DB.tips.findIndex(function(x){return x.id===wkEdit.id;});
+  if(i>=0)DB.tips[i]=it;else DB.tips.push(it);
+  save();closeSheets();renderWork();toast('Чаевые '+wkMoney(it.amount)+' — выплата '+wkDateLabel(it.payDate));
+}
+function wkDelTip(id){DB.tips=(DB.tips||[]).filter(function(x){return x.id!==id;});save();renderWork();wkOpenTips();}
+function wkOpenPayDates(){
+  const n=new Date();
+  let html=wkGlassHead('Даты зарплат',null,null);
+  for(let k=0;k<3;k++){
+    const dt=new Date(n.getFullYear(),n.getMonth()+k,1);
+    const y=dt.getFullYear(),m=dt.getMonth();
+    html+='<div class="pay-month">'+MONTHS_NOM[m]+' '+y+(wkSpecialKey(y,m)?' <span class="small muted" style="font-weight:500">(особый график)</span>':'')+'</div><div class="pay-row">';
+    let ds;
+    if(wkSpecialKey(y,m))ds=[{d:'2026-12-25',kind:'advance',fix:true},{d:'2026-12-29',kind:'salary',fix:true},{d:'2027-01-15',kind:'salary',fix:true}];
+    else ds=wkMonthDates(y,m);
+    if(!ds.length)html+='<span class="small muted">Нет дат</span>';
+    ds.forEach(function(x){
+      const lbl=+x.d.slice(8)+' · '+(x.kind==='salary'?'Зарплата':'Аванс');
+      html+='<span class="pay-pill '+(x.kind==='salary'?'salary':'advance')+(x.fix?' fix':'')+'">'+lbl+(x.fix?'':'<button class="wk-del" onclick="wkDelPayDay(\''+x.d+'\')" aria-label="Удалить">✕</button>')+'</span>';
+    });
+    html+='</div>';
+  }
+  html+='<button class="btn btn-block" style="background:var(--blue);color:#fff;margin-top:12px" onclick="wkPayDatesEditor()">+ Добавить дату</button>';
+  openSheet(html);
+}
+function wkPayDatesEditor(){
+  wkEdit={type:'payday',day:'',kind:'salary'};
+  let html=wkGlassHead('Новая дата зарплаты','Сохранить','wkSavePayDay()')
+    +'<div class="field"><label>Число месяца</label><input type="number" min="1" max="31" class="wk-in" style="width:100%" id="ed-day" placeholder="10"></div>'
+    +'<div class="field"><label>Тип выплаты</label><div class="pay-row" id="ed-kind">'+wkPDKindHTML()+'</div></div>'
+    +'<div class="small muted" style="line-height:1.6">Дата действует для каждого месяца. Премии и КП привязываются к датам «Зарплата», на аванс они не влияют.</div>';
+  openSheet(html);
+}
+function wkPDKindHTML(){
+  const ds=[['salary','Зарплата','#0A84FF'],['advance','Аванс','#FF9F0A']];
+  return ds.map(function(d){return '<button class="chip'+(wkEdit.kind===d[0]?' on':'')+'" onclick="wkPDKind(\''+d[0]+'\')"><span class="wk-dot" style="background:'+d[2]+'"></span>'+d[1]+'</button>';}).join('');
+}
+function wkPDKind(k){wkEdit.kind=k;const el=document.getElementById('ed-kind');if(el)el.innerHTML=wkPDKindHTML();}
+function wkSavePayDay(){
+  const day=+((document.getElementById('ed-day')||{}).value||0)||0;
+  if(!(day>=1&&day<=31)){toast('Укажи число от 1 до 31');return;}
+  const rules=wkPayRules();
+  const it={d:day,kind:wkEdit.kind};
+  const ex=rules.findIndex(function(r){return r.d===day;});
+  if(ex>=0)rules[ex]=it;else rules.push(it);
+  wkSaveRules(rules);closeSheets();renderWork();toast('Дата добавлена: '+day+'-е число');
+}
+function wkDelPayDay(dStr){
+  const day=+dStr.slice(8);
+  wkSaveRules(wkPayRules().filter(function(r){return r.d!==day;}));
+  renderWork();wkOpenPayDates();
+}
 function wkPayHistory(){
   const months={};(DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date)months[w.date.slice(0,7)]=1;});
   let items=[];Object.keys(months).sort().forEach(function(k){wkPayParts(+k.slice(0,4),+k.slice(5)-1).forEach(function(x){items.push(x);});});
@@ -2362,7 +2565,7 @@ function wkPayHistory(){
   items.sort(function(a,b){return a.d<b.d?1:-1;});
   let html=wkGlassHead('История выплат',null,null)+'<div class="ios-group" style="margin-top:4px">';
   if(!items.length)html+='<div class="ios-row" style="justify-content:center;color:var(--muted)">Пока нет выплат — появятся, когда наступит дата</div>';
-  else items.forEach(function(x){html+='<div class="ios-row"><div style="min-width:0">'+(x.kind==='bonus'?('<div>'+h(x.nm)+'</div><div class="small muted">Премия · '+fmtDateFull(x.d)+'</div>'):x.kind==='adj'?('<div>'+h(x.nm)+'</div><div class="small muted">КП · '+fmtDateFull(x.d)+'</div>'):fmtDateFull(x.d))+'</div><b style="white-space:nowrap;color:'+(x.a<0?'var(--red)':'var(--text)')+'">'+wkMoney(x.a)+'</b></div>';});
+  else items.forEach(function(x){html+='<div class="ios-row"><div style="min-width:0">'+(x.kind==='bonus'?('<div>'+h(x.nm)+'</div><div class="small muted">Премия · '+fmtDateFull(x.d)+'</div>'):x.kind==='adj'?('<div>'+h(x.nm)+'</div><div class="small muted">КП · '+fmtDateFull(x.d)+'</div>'):x.kind==='tip'?('<div>Чаевые</div><div class="small muted">'+fmtDateFull(x.d)+' · без НДФЛ</div>'):fmtDateFull(x.d))+'</div><b style="white-space:nowrap;color:'+(x.a<0?'var(--red)':'var(--text)')+'">'+wkMoney(x.a)+'</b></div>';});
   html+='</div>';
   if(items.length)html+='<div class="small muted" style="margin:10px 4px">Всего получено: <b style="color:var(--green)">'+wkMoney(items.reduce(function(s,x){return s+x.a;},0))+'</b></div>';
   openSheet(html);
