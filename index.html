@@ -98,7 +98,7 @@ html[data-theme="light"]{
 .seg{display:flex; background:var(--surface2); border-radius:12px; padding:2px; margin-bottom:16px}
 .seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit; transition:background .2s ease,color .2s ease}
 .seg button.on{background:var(--surface3); color:var(--text)}
-.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.07); backdrop-filter:blur(1px); -webkit-backdrop-filter:blur(1px); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate}
+.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.07); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate}
 .light .tabs{background:rgba(255,255,255,.10); border-color:rgba(0,0,0,.05); box-shadow:0 8px 24px rgba(0,0,0,.06),inset 0 .5px rgba(255,255,255,.5)}
 .dock-glow{display:none}
 .tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:10px 0; font-family:inherit; transition:color .35s ease}
@@ -387,6 +387,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
 .pay-pill.salary{background:rgba(10,132,255,.14);border-color:rgba(10,132,255,.4)}
 .pay-pill.advance{background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.4)}
 .pay-pill.fix{border-style:dashed;opacity:.85}
+.pay-pill .wk-del{width:24px;height:24px;border-radius:8px;font-size:13px}
 .pay-month{font-size:15px;font-weight:700;margin:10px 0 8px;color:var(--text)}
 .pay-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
 
@@ -1397,7 +1398,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.7.3';
+const APP_VERSION='4.7.6';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -2309,9 +2310,15 @@ function wkSaveMonthData(mk,arr){
 }
 function wkMonthDates(y,m){
   const key=y+'-'+String(m+1).padStart(2,'0');
-  if(key==='2026-12')return [{d:'2026-12-25',kind:'advance',fix:true},{d:'2026-12-29',kind:'salary',fix:true}];
+  if(key==='2026-12'){
+    const base=[{d:'2026-12-25',kind:'advance',fix:true},{d:'2026-12-29',kind:'salary',fix:true}];
+    const st=DB.settings||{};
+    const pd=st.payDates&&st.payDates[key];
+    if(pd&&pd.length)return base.map(function(b){const r=pd.find(function(x){return x.d===+b.d.slice(8);});if(!r)return b;const o={d:b.d,kind:r.kind,fix:true};if(r.inc){o.p1=r.p1;o.p2=r.p2;o.pm=r.pm;o.inc=r.inc;}return o;});
+    return base;
+  }
   const dim=new Date(y,m+1,0).getDate();
-  return wkMonthData(key).filter(function(r){return r.d<=dim;}).sort(function(a,b){return a.d-b.d;}).map(function(r){return {d:key+'-'+String(r.d).padStart(2,'0'),kind:r.kind};});
+  return wkMonthData(key).filter(function(r){return r.d<=dim;}).sort(function(a,b){return a.d-b.d;}).map(function(r){const o={d:key+'-'+String(r.d).padStart(2,'0'),kind:r.kind};if(r.inc){o.p1=r.p1;o.p2=r.p2;o.pm=r.pm;o.inc=r.inc;}return o;});
 }
 function wkShiftAgg(y,m,d1,d2){
   const key=y+'-'+String(m+1).padStart(2,'0');
@@ -2326,28 +2333,43 @@ function wkShiftAgg(y,m,d1,d2){
   });
   return {net:net,baseNet:base*ndf,payNet:pay*ndf};
 }
+function wkPSAmount(y0,m0,s){
+  const dim=new Date(y0,m0+1,0).getDate();
+  const d1=Math.max(1,Math.min(31,+s.p1||1));
+  const d2=Math.min(dim,Math.max(d1,Math.min(31,+s.p2||31)));
+  const a=wkShiftAgg(y0,m0,d1,d2);
+  if(s.inc==='base')return a.baseNet;
+  if(s.inc==='pay')return a.payNet;
+  return a.baseNet+a.payNet;
+}
+function wkPSResolve(y,m,pm){let ry=y,rm=m+(pm||0);if(rm<0){rm=11;ry--;}return {y:ry,m:rm};}
 function wkPayAmountFor(pd){
   const y=+pd.slice(0,4),m=+pd.slice(5,7)-1;
   const key=y+'-'+String(m+1).padStart(2,'0');
+  const find=function(){return wkMonthDates(y,m).find(function(x){return x.d===pd;});};
   if(key==='2026-12'){
-    if(pd==='2026-12-25')return wkShiftAgg(y,m,1,15).net;
-    if(pd==='2026-12-29')return wkShiftAgg(y,m,16,31).baseNet+wkShiftAgg(y,m,16,21).payNet;
+    if(pd==='2026-12-25'){const me=find();if(me&&me.inc)return wkPSAmount(y,m,me);return wkShiftAgg(y,m,1,15).net;}
+    if(pd==='2026-12-29'){const me=find();if(me&&me.inc)return wkPSAmount(y,m,me);return wkShiftAgg(y,m,16,31).baseNet+wkShiftAgg(y,m,16,21).payNet;}
     return 0;
   }
   if(pd==='2027-01-15'){
     const it=wkMonthData('2027-01').find(function(x){return x.d===15;});
-    if(it&&it.kind==='advance')return wkShiftAgg(2027,0,1,15).net;
+    if(it){
+      if(it.inc){const w=wkPSResolve(2027,0,it.pm);return wkPSAmount(w.y,w.m,it);}
+      if(it.kind==='advance')return wkShiftAgg(2027,0,1,15).net;
+      return wkShiftAgg(2026,11,22,31).payNet;
+    }
     return wkShiftAgg(2026,11,22,31).payNet;
   }
-  const dates=wkMonthDates(y,m);
-  const me=dates.find(function(x){return x.d===pd;});
+  const me=find();
   if(!me)return 0;
-  const same=dates.filter(function(x){return x.kind===me.kind;});
+  if(me.inc){const w=wkPSResolve(y,m,(me.pm==null?0:me.pm));return wkPSAmount(w.y,w.m,me);}
+  const same=wkMonthDates(y,m).filter(function(x){return x.kind===me.kind;});
   if(same.length>1&&same[0].d!==pd)return 0;
   if(me.kind==='advance')return wkShiftAgg(y,m,1,15).net;
-  let pm=y,pmm=m-1;if(pmm<0){pmm=11;pm--;}
-  if(pm+'-'+String(pmm+1).padStart(2,'0')==='2026-12')return 0;
-  return wkShiftAgg(pm,pmm,16,31).net;
+  const w=wkPSResolve(y,m,-1);
+  if(w.y+'-'+String(w.m+1).padStart(2,'0')==='2026-12')return 0;
+  return wkShiftAgg(w.y,w.m,16,31).net;
 }
 function wkAllPayDates(){
   const today=iso(new Date());
@@ -2445,6 +2467,7 @@ function wkSalaryDates3(){
   return out.sort();
 }
 var wkEdit=null;
+var wkEdit2=null;
 function wkOpenBonus(){
   const list=(DB.bonuses||[]).slice().sort(function(a,b){return a.payDate<b.payDate?1:-1;});
   let html=wkGlassHead('Премия',null,null)+'<div class="ios-group" style="margin-top:4px">';
@@ -2549,7 +2572,7 @@ function wkOpenPayDates(){
     if(!ds.length)html+='<span class="small muted">Нет дат</span>';
     ds.forEach(function(x){
       const lbl=+x.d.slice(8)+' · '+(x.kind==='salary'?'Зарплата':'Аванс');
-      html+='<span class="pay-pill '+(x.kind==='salary'?'salary':'advance')+(x.fix?' fix':'')+'">'+lbl+(x.fix?'':'<button class="wk-del" onclick="wkDelPayDay(\''+x.d+'\')" aria-label="Удалить">✕</button>')+'</span>';
+      html+='<span class="pay-pill '+(x.kind==='salary'?'salary':'advance')+(x.fix?' fix':'')+'">'+lbl+'<button class="wk-del wk-gear" onclick="wkPayDaySettings(\''+x.d+'\')" aria-label="Настройки">⚙</button>'+(x.fix?'':'<button class="wk-del" onclick="wkDelPayDay(\''+x.d+'\')" aria-label="Удалить">✕</button>')+'</span>';
     });
     html+='</div>';
   }
@@ -2594,6 +2617,69 @@ function wkSavePayDay(){
   if(ex>=0)arr[ex]=it;else arr.push(it);
   wkSaveMonthData(wkEdit.mk,arr);
   closeSheets();renderWork();toast('Добавлено: '+day+' '+MONTHS[+wkEdit.mk.slice(5)-1]);
+}
+function wkPSDefaults(pd){
+  const y=+pd.slice(0,4),m=+pd.slice(5,7)-1;
+  const key=y+'-'+String(m+1).padStart(2,'0');
+  const day=+pd.slice(8);
+  if(key==='2026-12'&&day===25)return {kind:'advance',pm:0,p1:1,p2:15,inc:'both'};
+  if(key==='2026-12'&&day===29)return {kind:'salary',pm:0,p1:16,p2:31,inc:'base'};
+  if(pd==='2027-01-15')return {kind:'salary',pm:-1,p1:22,p2:31,inc:'pay'};
+  const me=wkMonthDates(y,m).find(function(x){return x.d===pd;});
+  const kind=me?me.kind:(day<=15?'advance':'salary');
+  if(kind==='advance')return {kind:'advance',pm:0,p1:1,p2:15,inc:'both'};
+  return {kind:'salary',pm:-1,p1:16,p2:31,inc:'both'};
+}
+function wkPSIncHTML(){
+  const ds=[['both','Оклад и премия'],['base','Только оклад'],['pay','Только премия']];
+  return ds.map(function(d){return '<button class="chip'+(wkEdit2.inc===d[0]?' on':'')+'" onclick="wkPSInc(\''+d[0]+'\')"><span class="wk-dot" style="background:'+(wkEdit2.inc===d[0]?'#0A84FF':'#8E8E93')+'"></span>'+d[1]+'</button>';}).join('');
+}
+function wkPSInc(v){wkEdit2.inc=v;const el=document.getElementById('ps-inc');if(el)el.innerHTML=wkPSIncHTML();wkPSRefresh();}
+function wkPSPmHTML(){
+  const w0=wkPSResolve(wkEdit2.y,wkEdit2.m,0),w1=wkPSResolve(wkEdit2.y,wkEdit2.m,-1);
+  return '<button class="chip'+(wkEdit2.pm===0?' on':'')+'" onclick="wkPSPm(0)"><span class="wk-dot" style="background:'+(wkEdit2.pm===0?'#0A84FF':'#8E8E93')+'"></span>'+MONTHS_NOM[w0.m]+' '+w0.y+'</button>'
+    +'<button class="chip'+(wkEdit2.pm===-1?' on':'')+'" onclick="wkPSPm(-1)"><span class="wk-dot" style="background:'+(wkEdit2.pm===-1?'#0A84FF':'#8E8E93')+'"></span>'+MONTHS_NOM[w1.m]+' '+w1.y+'</button>';
+}
+function wkPSPm(v){wkEdit2.pm=+v;const el=document.getElementById('ps-pm');if(el)el.innerHTML=wkPSPmHTML();wkPSRefresh();}
+function wkPSRefresh(){
+  const el=document.getElementById('ps-prev');
+  if(!el)return;
+  const p1=+((document.getElementById('ps-p1')||{}).value||0)||wkEdit2.p1;
+  const p2=+((document.getElementById('ps-p2')||{}).value||0)||wkEdit2.p2;
+  const w=wkPSResolve(wkEdit2.y,wkEdit2.m,wkEdit2.pm);
+  el.textContent=wkMoney(wkPSAmount(w.y,w.m,{p1:p1,p2:p2,pm:wkEdit2.pm,inc:wkEdit2.inc}));
+}
+function wkPayDaySettings(pd){
+  const y=+pd.slice(0,4),m=+pd.slice(5,7)-1;
+  const day=+pd.slice(8);
+  const mk=y+'-'+String(m+1).padStart(2,'0');
+  const arr=wkMonthData(mk);
+  const it=arr.find(function(x){return x.d===day;});
+  const def=wkPSDefaults(pd);
+  wkEdit2={pd:pd,mk:mk,y:y,m:m,day:day,kind:(it&&it.kind)||def.kind,inc:(it&&it.inc)?it.inc:def.inc,pm:(it&&it.pm!=null)?it.pm:def.pm,p1:(it&&it.p1!=null)?it.p1:def.p1,p2:(it&&it.p2!=null)?it.p2:def.p2};
+  const w=wkPSResolve(y,m,wkEdit2.pm);
+  let html=wkGlassHead('Выплата '+day+' '+MONTHS[m],'Сохранить','wkSavePaySettings()')
+    +'<div class="field"><label>Что учитывается</label><div class="pay-row" id="ps-inc">'+wkPSIncHTML()+'</div></div>'
+    +'<div class="field"><label>Месяц начислений</label><div class="pay-row" id="ps-pm">'+wkPSPmHTML()+'</div></div>'
+    +'<div class="field"><label>Дни периода</label><div class="pay-row"><input type="number" min="1" max="31" class="wk-in" style="width:76px" id="ps-p1" value="'+wkEdit2.p1+'"><span class="muted" style="align-self:center">—</span><input type="number" min="1" max="31" class="wk-in" style="width:76px" id="ps-p2" value="'+wkEdit2.p2+'"></div></div>'
+    +'<div class="small muted" style="line-height:1.6">'+(pd==='2026-12-29'?'Сейчас действует декабрьское правило: оклад за 16–31 дек + премия за 16–21 дек. Если сохранить настройки, будет единый период и состав — проверь, чтобы пики не считались дважды с выплатой 15 января.':'Заработок считается за смены выбранного периода месяца начислений.')+'</div>'
+    +'<div class="ios-row" style="margin-top:10px"><div class="grow"><div>Сумма за период</div><div class="small muted">на руки, по текущим сменам</div></div><b id="ps-prev">'+wkMoney(wkPSAmount(w.y,w.m,wkEdit2))+'</b></div>';
+  openSheet(html);
+}
+function wkSavePaySettings(){
+  const p1=+((document.getElementById('ps-p1')||{}).value||0)||0;
+  const p2=+((document.getElementById('ps-p2')||{}).value||0)||0;
+  if(!(p1>=1&&p1<=31&&p2>=1&&p2<=31&&p2>=p1)){toast('Дни периода: от 1 до 31, конец не раньше начала');return;}
+  const sp=wkSpecialKey(+wkEdit2.mk.slice(0,4),+wkEdit2.mk.slice(5,7)-1);
+  let arr;
+  if(sp){arr=((DB.settings||{}).payDates&&DB.settings.payDates[wkEdit2.mk])?DB.settings.payDates[wkEdit2.mk].slice():[];}
+  else arr=wkMonthData(wkEdit2.mk);
+  const it={d:wkEdit2.day,kind:wkEdit2.kind,p1:p1,p2:p2,pm:wkEdit2.pm,inc:wkEdit2.inc};
+  const ex=arr.findIndex(function(r){return r.d===wkEdit2.day;});
+  if(ex>=0)arr[ex]=it;else arr.push(it);
+  wkSaveMonthData(wkEdit2.mk,arr);
+  closeSheets();renderWork();
+  toast('Настройки сохранены');
 }
 function wkDelPayDay(dStr){
   const mk=dStr.slice(0,7),day=+dStr.slice(8);
