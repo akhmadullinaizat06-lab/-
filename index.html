@@ -98,8 +98,8 @@ html[data-theme="light"]{
 .seg{display:flex; background:var(--surface2); border-radius:12px; padding:2px; margin-bottom:16px}
 .seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit; transition:background .2s ease,color .2s ease}
 .seg button.on{background:var(--surface3); color:var(--text)}
-.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.09); backdrop-filter:blur(32px) saturate(190%); -webkit-backdrop-filter:blur(32px) saturate(190%); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 10px 34px rgba(0,0,0,.22),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate}
-.light .tabs{background:rgba(255,255,255,.13); border-color:rgba(0,0,0,.05); box-shadow:0 10px 34px rgba(0,0,0,.07),inset 0 .5px rgba(255,255,255,.5)}
+.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.07); backdrop-filter:blur(1px); -webkit-backdrop-filter:blur(1px); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate}
+.light .tabs{background:rgba(255,255,255,.10); border-color:rgba(0,0,0,.05); box-shadow:0 8px 24px rgba(0,0,0,.06),inset 0 .5px rgba(255,255,255,.5)}
 .dock-glow{display:none}
 .tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:10px 0; font-family:inherit; transition:color .35s ease}
 .tab .ico{width:52px; height:36px; border-radius:18px; display:flex; align-items:center; justify-content:center; transition:transform .3s cubic-bezier(.32,1.35,.4,1); position:relative; z-index:1}
@@ -780,7 +780,7 @@ function switchChild(c){
 }
 var DOCK_C={work:'rgba(255,255,255,.10)',health:'rgba(255,255,255,.10)',assistant:'rgba(255,255,255,.10)',content:'rgba(255,255,255,.10)',finance:'rgba(255,255,255,.10)'};
 var dockInited=false;
-function dockTab(v){try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}showView(v);}
+function dockTab(v){try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}showView(v);}
 function dockGlowMove(anim){
   if(!dockInited){anim=false;dockInited=true;}
   const g=document.getElementById('dock-glow');if(!g)return;
@@ -1397,7 +1397,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.7.2';
+const APP_VERSION='4.7.3';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
