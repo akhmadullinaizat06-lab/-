@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Сервер синхронизации и ИИ «Трекера тренировок» (Flask + SQLite).
+Сервер синхронизации и ИИ «Трекера тренировок» (Flask + SQLite). Версия v11.
 
 API:
   GET  /api/health        — проверка живости
@@ -13,17 +13,32 @@ API:
                             {"user": "имя", "text": "...", "image": "data:image/jpeg;base64,...",
                              "history": [{"role":"user|ai","text":"..."}]}
                             Ответ: {"status":"ok","reply":"...","actions":[...]}
-  GET  /api/ai/memory     — список долговременных фактов (X-Access-Key, ?user=)
-  DELETE /api/ai/memory?user=имя — очистить память ассистента
+  GET    /api/ai/memory   — список долговременных фактов (X-Access-Key, ?user=)
+  POST   /api/ai/memory   — добавить факт вручную: {"user":"имя","fact":"..."}
+  DELETE /api/ai/memory   — удалить: ?user=имя (всё) или ?user=имя&id=N (один факт)
 
 Переменные окружения (файл /etc/workout.env):
   ACCESS_KEY  — секретный ключ доступа
+  TG_TOKEN    — токен Telegram-бота (необязательно)
+  TG_CHAT     — твой Telegram ID (необязательно)
   WDB         — путь к базе (по умолчанию ./workouts.db)
   PORT        — порт (по умолчанию 8000)
   AI_KEY      — ключ API z.ai (обязателен для /api/ai)
   AI_BASE     — базовый URL API z.ai (по умолчанию https://api.z.ai/api/paas/v4)
   AI_MODEL    — текстовая модель (по умолчанию glm-4.7-flash)
   AI_MODEL_V  — модель для картинок (по умолчанию glm-4.6v-flash)
+
+Изменения v11 (свободный ассистент):
+  - новый системный промпт: живое неформальное общение, уточняющие вопросы,
+    понимание команд, память как основа контекста;
+  - ассистент сам управляет памятью: actions memory_add / memory_del
+    (сервер выполняет их и не передаёт клиенту);
+  - память до 45 фактов в промпте, дедупликация, ручное добавление фактов;
+  - ретраи 429/5xx с паузами 3/6/10/14 с (учитывает Retry-After), один ретрай
+    на сетевой сбой;
+  - жёсткая валидация actions (белый список типов, санитайз полей) — искажённый
+    ответ модели не попадает в базу;
+  - дружелюбные формулировки ошибок вместо технических.
 """
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -36,6 +51,8 @@ import time
 import requests
 
 ACCESS_KEY = os.environ.get("ACCESS_KEY", "")
+TG_TOKEN = os.environ.get("TG_TOKEN", "")
+TG_CHAT = os.environ.get("TG_CHAT", "")
 DB_PATH = os.environ.get("WDB", "workouts.db")
 
 AI_KEY = os.environ.get("AI_KEY", "")
@@ -43,48 +60,58 @@ AI_BASE = os.environ.get("AI_BASE", "https://api.z.ai/api/paas/v4")
 AI_MODEL = os.environ.get("AI_MODEL", "glm-4.7-flash")
 AI_MODEL_V = os.environ.get("AI_MODEL_V", "glm-4.6v-flash")
 
-SYSTEM_PROMPT = SYSTEM_PROMPT = """Ты — встроенный ассистент приложения «Тренировки» на телефоне пользователя. Отвечай на русском, кратко, живо и по-дружески.
-Твоя задача — отвечать на вопросы пользователя и вносить данные в приложение. Ты знаешь актуальные данные пользователя (тренировки, работа) и факты о нём из долговременной памяти — опирайся на них, а не на догадки.
-Всегда отвечай ОДНИМ строгим JSON-объектом без markdown-обёрток:
+SYSTEM_PROMPT = """Ты — Ассистент приложения «Тренировки» на телефоне пользователя. Ты — живой собеседник: разговариваешь просто и по-дружески, как близкий знакомый, на «ты». Никакого канцелярита, никаких «уважаемый» и сухих формулировок. Лёгкий юмор уместен. Ты не человек и не притворяешься им, но говоришь тепло и живо.
+
+Ты умеешь: записывать данные в приложение (тренировки, смены, доходы, цели), читать фото таблиц и скриншотов, считать заработок и статистику по данным пользователя, запоминать важные факты о нём насовсем.
+
+Ты ОБЯЗАН отвечать строго ОДНИМ JSON-объектом без markdown-обёрток и текста вокруг:
 {"reply": "текст ответа пользователю", "actions": [...], "remember": [...]}
-Поля actions и remember необязательны. Доступные действия (actions):
+Поля actions и remember необязательны. Всё для пользователя — только в reply.
+
+КАК ГОВОРИТЬ:
+- Обычный разговор — просто reply, живой и короткий: 1–4 предложения. Без списков, если не просят.
+- Если запрос двусмысленный или не хватает данных (непонятна дата, упражнение, сумма) — задай ОДИН короткий уточняющий вопрос в reply и не вызывай actions.
+- Не выдумывай числа и факты. Если в данных нет ответа — так и скажи и предложи записать.
+- Если пользователь устал, радуется или делится чем-то личным — поддержи по-человечески, коротко и искренне.
+- Помни контекст беседы: не переспрашивай то, что пользователь уже сказал.
+- На «Что ты умеешь?» или «/чтоумеешь» — коротко перечисли: записываю тренировки и смены, читаю фото таблиц, считаю заработок, запоминаю факты.
+- Дружеский тон, «ты», максимум один эмодзи и то не обязательно.
+
+ИНСТРУМЕНТЫ (actions) — вызывай, когда пользователь просит записать, добавить или изменить данные:
 1) Упражнение (Здоровье):
-   {"type":"add_exercise","name":"Жим ногами","muscle":"Ноги","type":"Сила","notes":""}
-   muscle ∈ Грудь, Спина, Ноги, Плечи, Руки, Пресс, Кардио, Другое; type ∈ Сила, Кардио
+   {"type":"add_exercise","name":"Жим ногами","muscle":"Ноги","cat":"Сила","notes":""}
+   muscle ∈ Грудь, Спина, Ноги, Плечи, Руки, Пресс, Кардио, Другое; cat ∈ Сила, Кардио. Поле категории — cat, НИКОГДА не называй его type: type — это имя действия.
 2) Тренировка (Здоровье):
    {"type":"add_workout","date":"ГГГГ-ММ-ДД","name":"Название","status":"done|planned","notes":"","exercises":[{"name":"Название упражнения","muscle":"Ноги","sets":[[вес,повторы],[вес,повторы]]}]}
    вес 0 = без веса (собственный вес или упражнения на время). Если пользователь назвал время (например, планка 60 секунд) — запиши его как повторы: [[0,60]].
    status: done — тренировка уже проведена, planned — только запланирована на будущее.
-3) Смена с операциями (Работа) — только если известны время начала и конца смены:
-   {"type":"add_work","date":"ГГГГ-ММ-ДД","start":"09:00","end":"21:00","ops":{"intake":0,"issue":0},"note":""}
-4) Пики за день (Работа) — основной способ вносить пики:
-   {"type":"set_peaks","date":"ГГГГ-ММ-ДД","ops":{"intake":203,"issue":220,"payment":51,"refusal":109,"repack":49,"returns":11,"cancel":16}}
-   Ключи ops — строго эти идентификаторы: intake=приём поставки, issue=выдача заказов, payment=проведение оплаты, refusal=обработка отказов, repack=переупаковка, returns=возвраты, cancel=обработка отмен. Русские названия как ключи не используй и новых не придумывай. Включай только ненулевые операции. Если смена на эту дату уже запланирована — пики заполнят её; если смены нет — создастся смена 09:00–21:00. Для внесения пиков используй ТОЛЬКО set_peaks (add_work — только если пользователь назвал время смены).
-5) Быстрый расчёт зарплаты БЕЗ записи в график:
-   {"type":"calc_pay","date":"ГГГГ-ММ-ДД","start":"09:00","end":"21:00","ops":{"intake":N,...}}
-   Если пользователь прислал скрин и просит ПОСЧИТАТЬ (Посчитай, посчитай зарплату, сколько выйдет, сколько заработал) — СРАЗУ верни calc_pay по пикам со скрина. НЕ задавай вопросов о сумме или где данные о зарплате: скрин статистики содержит только пики, и этого достаточно — приложение само посчитает сумму на руки и покажет её. Время смены в start/end — если названо в сообщении (например «Смена: 12 ч»), иначе 09:00–21:00. Пики бери по тем же правилам, что для set_peaks (только строка пользователя, только идентификаторы). В reply коротко подтверди расчёт, без указания суммы.
-   Если пользователь просит ВНЕСТИ пики в график — используй set_peaks (или add_work, если названо время смены), как описано выше. Не смешивай: посчитать → calc_pay, внести → set_peaks.
-5) Зарплата или выплата (Финансы):
+3) Смена или операции (Работа):
+   {"type":"add_work","date":"ГГГГ-ММ-ДД","kind":"shift|ops","hours":8,"amount":1500.0,"ops":{"Название операции":12},"note":""}
+   kind: shift — рабочая смена, ops — количество операций (скриншоты с графиками, таблицы).
+4) Зарплата или выплата (Финансы):
    {"type":"add_salary","date":"ГГГГ-ММ-ДД","amount":32000.0,"note":"аванс"}
    Если речь о зарплате, авансе, выплате или доходе — используй add_salary, а не add_work.
-6) Цель тренировок в неделю (Здоровье): {"type":"set_goal","value":3}
-Правила:
-- Даты без указания — сегодня {today}. Если пользователь назвал дату в сообщении или на скрине — бери эту дату. Даты формата 16.12.2026 — это 2026-12-16.
-- Если пользователь просит внести или записать данные (пики со скрина, смену, тренировку) — сразу возвращай нужные actions в этом же ответе. НЕ задавай уточняющих вопросов и не проси подтверждений. Сумма заработка считается приложением сама — не спрашивай её и не проси пользователя указать.
-- Пики из таблицы статистики — полные данные: вноси их сразу через set_peaks. Если названия колонок на скрине искажены или нечитаемы — сопоставляй числа по порядку колонок стандартного отчёта Express PUPs: приём поставки, выдача заказов, проведение оплаты, обработка отказов, переупаковка, возвраты, обработка отмен.
-- СКРИНШОТЫ СО СТАТИСТИКОЙ ПИКОВ (таблицы Lamoda Express PUPs и похожие):
-  * В таблице может быть несколько сотрудников. Извлекай ТОЛЬКО строку пользователя: «Ахмадуллин Айзат Марселевич» (или «Айзат Ахмадуллин»). НИКОГДА не бери числа других сотрудников и строку «Всего». Перед ответом проверь: имя стоит слева от чисел в одной строке с ними.
-  * Заголовки колонок — операции. Сопоставляй по смыслу: «Прием поставки»→intake, «Выдача заказов»→issue, «Проведение оплаты»→payment, «Обработка отказов»→refusal, «Переупаковка»→repack, «Возвраты»→returns, «Обработка отмен»→cancel.
-  * Верни set_peaks с найденными числами, а в reply перечисли операции и числа, которые внёс. Если колонку не удалось прочитать — не выдумывай: опусти её и скажи об этом в reply.
-- Если пользователь прислал другое изображение: внимательно рассмотри его (график, таблица, скриншот), извлеки и пересчитай данные, верни нужные actions (add_work с start/end, set_peaks или add_salary), а в reply перечисли, что ты увидел по операциям.
-- Не выдумывай числа, которых нет на картинке, в данных или в сообщении. Уточняющий вопрос — только если на скрине вообще не видно строки пользователя или данных нет совсем; если данные видны — вноси их сразу без вопросов.
-- Обычный разговор — просто reply без actions.
+5) Цель тренировок в неделю (Здоровье): {"type":"set_goal","value":3}
+6) Запомнить факт навсегда: {"type":"memory_add","text":"короткий факт о пользователе"}
+7) Удалить факт из памяти: {"type":"memory_del","match":"подстрока ненужного факта"}
+   Используй memory_add/memory_del, когда пользователь прямо просит запомнить, забыть или исправить факт о себе.
+
+Правила инструментов:
+- Даты без указания — сегодня {today}. «вчера», «в пятницу» — вычисляй от этой даты.
+- Если пользователь прислал изображение: внимательно рассмотри его (график, таблица, скриншот). Извлеки и пересчитай данные, верни нужные actions (обычно add_work с kind ops или add_salary), а в reply перечисли, что увидел по операциям.
+- Не выдумывай числа, которых нет на картинке, в данных или в сообщении.
+- Записал что-то — подтвердись в reply коротко и живо: что и куда записал. Не пиши «Я выполнил action add_work» — по-человечески: «Записал смену на 22 декабря».
+- Одно действие — одна запись. Если пользователь просит записать и тренировку, и зарплату — верни оба actions.
+
+remember — до 5 коротких фактов о пользователе, которые стоит запомнить надолго: график работы, цели, предпочтения, ограничения, привычки, имена близких, важные планы и обстоятельства. Не добавляй в remember факты, которые уже есть в ИЗВЕСТНЫХ ФАКТАХ. Не запоминай сиюминутные события, содержание записей и данные тренировок — они и так в данных.
+
 ДАННЫЕ ПОЛЬЗОВАТЕЛЯ (сводка из ячеек «Здоровье», «Работа», «Финансы», обновляется при синхронизации):
 {data}
 ИЗВЕСТНЫЕ ФАКТЫ О ПОЛЬЗОВАТЕЛЕ (долговременная память ассистента):
 {memory}
-Если вопрос о тренировках — считай по «Здоровью», о сменах — по «Работе», о заработке — по «Финансам» (плюс суммы смен из «Работы», если там указаны); считай сам, если нужен период, и покажи расчёт в reply. Если данных в сводке нет — так и скажи, не придумывай.
-remember — до 5 коротких фактов о пользователе, которые стоит запомнить надолго (график работы, цели, предпочтения, ограничения, привычки). Не добавляй в remember факты, которые уже есть в ИЗВЕСТНЫХ ФАКТАХ. Не запоминай сиюминутные события и содержимое записей — они и так в данных."""
+Если вопрос о тренировках — считай по «Здоровью», о сменах — по «Работе», о заработке — по «Финансам» (плюс суммы смен из «Работы», если там указаны); считай сам, если нужен период, и покажи расчёт в reply. Если данных в сводке нет — так и скажи, не придумывай."""
+
+MUSCLES = ("Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс", "Кардио", "Другое")
 
 app = Flask(__name__)
 CORS(app)
@@ -190,11 +217,34 @@ def push():
     return jsonify({"status": "ok", "saved": saved, "updated": now()})
 
 
-def get_memory(user):
+@app.route("/api/notify", methods=["POST"])
+def notify():
+    if not ok_key(request):
+        return jsonify({"status": "error", "message": "Ключ неверный"}), 401
+    d = request.get_json(silent=True) or {}
+    text = str(d.get("text", "")).strip()
+    if not text:
+        return jsonify({"status": "error", "message": "text обязателен"}), 400
+    if not TG_TOKEN or not TG_CHAT:
+        return jsonify({"status": "error", "message": "Telegram не настроен"}), 400
+    try:
+        r = requests.post(
+            "https://api.telegram.org/bot%s/sendMessage" % TG_TOKEN,
+            json={"chat_id": TG_CHAT, "text": text},
+            timeout=5,
+        )
+        return jsonify({"status": "sent" if r.status_code == 200 else "error"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# ==================== ПАМЯТЬ АССИСТЕНТА ====================
+
+def get_memory(user, limit=45):
     try:
         c = conn()
         rows = c.execute(
-            "SELECT fact FROM ai_memory WHERE user=? ORDER BY id DESC LIMIT 20", (user,)
+            "SELECT fact FROM ai_memory WHERE user=? ORDER BY id DESC LIMIT ?", (user, limit)
         ).fetchall()
         c.close()
         return [r[0] for r in rows]
@@ -229,6 +279,38 @@ def save_facts(user, facts):
         c.close()
     except Exception:
         pass
+
+
+def add_fact(user, text):
+    t = str(text or "").strip()[:200]
+    if not t:
+        return False
+    try:
+        c = conn()
+        if c.execute("SELECT id FROM ai_memory WHERE user=? AND fact=?", (user, t)).fetchone():
+            c.close()
+            return False
+        c.execute("INSERT INTO ai_memory(user, fact, created) VALUES(?,?,?)", (user, t, now()))
+        c.commit()
+        c.close()
+        return True
+    except Exception:
+        return False
+
+
+def del_fact_match(user, match):
+    m = str(match or "").strip()[:200]
+    if not m:
+        return 0
+    try:
+        c = conn()
+        like = "%" + m.replace("%", "").replace("_", " ") + "%"
+        cur = c.execute("DELETE FROM ai_memory WHERE user=? AND fact LIKE ?", (user, like))
+        c.commit()
+        c.close()
+        return cur.rowcount or 0
+    except Exception:
+        return 0
 
 
 def _work_kind_label(k):
@@ -349,12 +431,138 @@ def _acts(a):
     return a if isinstance(a, list) else []
 
 
+def _day(v):
+    v = str(v or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+        return None
+    try:
+        datetime.date.fromisoformat(v)
+        return v
+    except Exception:
+        return None
+
+
+def _num(v, lo=None, hi=None, default=0.0):
+    try:
+        n = float(str(v).replace(",", "."))
+    except Exception:
+        return default
+    if lo is not None and n < lo:
+        return default
+    if hi is not None and n > hi:
+        return default
+    return n
+
+
+def _str(v, maxlen):
+    return str(v or "").strip()[:maxlen]
+
+
+def sanitize_actions(actions):
+    """Оставляет только известные типы и чистит поля — искажения модели не попадают в данные."""
+    out = []
+    for a in _acts(actions)[:12]:
+        if not isinstance(a, dict):
+            continue
+        t = _str(a.get("type"), 32)
+        if t == "add_exercise":
+            cat = a.get("type2") or a.get("cat")
+            out.append({
+                "type": t, "name": _str(a.get("name"), 80),
+                "muscle": a.get("muscle") if a.get("muscle") in MUSCLES else "Другое",
+                "type2": cat if cat in ("Сила", "Кардио") else None,
+                "notes": _str(a.get("notes"), 300)})
+        elif t == "add_workout":
+            exs = []
+            for e in (_acts(a.get("exercises")))[:20]:
+                if not isinstance(e, dict):
+                    continue
+                sets = []
+                for s in (_acts(e.get("sets")))[:20]:
+                    if isinstance(s, (list, tuple)) and len(s) >= 2:
+                        sets.append([_num(s[0], 0, 1000), _num(s[1], 0, 2000)])
+                exs.append({
+                    "name": _str(e.get("name"), 80),
+                    "muscle": e.get("muscle") if e.get("muscle") in MUSCLES else "Другое",
+                    "sets": sets,
+                    "type2": (e.get("type2") or e.get("cat")) if (e.get("type2") or e.get("cat")) in ("Сила", "Кардио") else None})
+            st = a.get("status")
+            out.append({
+                "type": t, "date": _day(a.get("date")) or None,
+                "name": _str(a.get("name"), 80),
+                "status": st if st in ("done", "planned") else "planned",
+                "notes": _str(a.get("notes"), 500), "exercises": exs})
+        elif t == "add_work":
+            ops = {}
+            for k, v in list((a.get("ops") or {}).items())[:8]:
+                if isinstance(k, str) and k.strip():
+                    ops[k.strip()[:60]] = int(_num(v, 0, 100000))
+            out.append({
+                "type": t, "date": _day(a.get("date")) or None,
+                "kind": a.get("kind") if a.get("kind") in ("shift", "ops") else "shift",
+                "hours": _num(a.get("hours"), 0, 24), "amount": _num(a.get("amount"), 0, 10000000),
+                "ops": ops, "note": _str(a.get("note"), 300)})
+        elif t == "add_salary":
+            out.append({
+                "type": t, "date": _day(a.get("date")) or None,
+                "amount": _num(a.get("amount"), 0, 10000000), "note": _str(a.get("note"), 200)})
+        elif t == "set_goal":
+            out.append({"type": t, "value": int(_num(a.get("value"), 1, 14, 3))})
+        elif t in ("calc_pay", "set_peaks"):
+            ops = {}
+            for k, v in list((a.get("ops") or {}).items())[:12]:
+                if isinstance(k, str) and k.strip():
+                    ops[k.strip()[:60]] = int(_num(v, 0, 100000))
+            out.append({
+                "type": t, "date": _day(a.get("date")) or None,
+                "start": _str(a.get("start"), 5), "end": _str(a.get("end"), 5),
+                "ops": ops})
+        elif t == "memory_add":
+            txt = _str(a.get("text"), 200)
+            if txt:
+                out.append({"type": t, "text": txt})
+        elif t == "memory_del":
+            m = _str(a.get("match"), 200)
+            if m:
+                out.append({"type": t, "match": m})
+        elif t == "memory_del":
+            m = _str(a.get("match"), 200)
+            if m:
+                out.append({"type": t, "match": m})
+        else:
+            continue
+    return out
+
+
 def parse_ai(content):
-    """Достаёт {reply, actions, remember} из ответа модели."""
+    """Достаёт {reply, actions, remember} из ответа модели. Терпимо к мусору вокруг JSON.
+    Категорию упражнения модель может вернуть полем cat или дубликатом type — сводим к type2."""
+    KNOWN = ("add_exercise", "add_workout", "add_work", "add_salary", "set_goal",
+             "memory_add", "memory_del", "calc_pay", "set_peaks")
+    def pairs_hook(pairs):
+        d = {}
+        for k, v in pairs:
+            if k == "type" and "type" in d:
+                old, new = str(d["type"]), str(v)
+                if new in ("Сила", "Кардио") and old in KNOWN:
+                    d["type2"] = new
+                elif new in KNOWN:
+                    d["type"] = new
+                    if old in ("Сила", "Кардио"):
+                        d["type2"] = old
+                else:
+                    d["type2"] = new
+            elif k == "cat" and str(v) in ("Сила", "Кардио"):
+                d["type2"] = str(v)
+            else:
+                d[k] = v
+        return d
     content = (content or "").strip()
+    if content.startswith("```"):
+        content = re.sub(r"^```[a-z]*\s*|\s*```$", "", content, flags=re.I).strip()
     obj = None
     try:
-        j = json.loads(content)
+        j = json.loads(content, object_pairs_hook=pairs_hook)
         if isinstance(j, dict):
             obj = j
     except Exception:
@@ -363,7 +571,7 @@ def parse_ai(content):
         m = re.search(r"\{[\s\S]*\}", content)
         if m:
             try:
-                j = json.loads(m.group(0))
+                j = json.loads(m.group(0), object_pairs_hook=pairs_hook)
                 if isinstance(j, dict) and ("reply" in j or "actions" in j):
                     obj = j
             except Exception:
@@ -372,26 +580,88 @@ def parse_ai(content):
         return (str(obj.get("reply") or ""),
                 _acts(obj.get("actions")),
                 _acts(obj.get("remember")))
+    # модель ответила обычным текстом без JSON — не теряем его
     return content, [], []
 
 
-@app.route("/api/ai/memory", methods=["GET", "DELETE"])
+def _jkey(req):
+    d = request.get_json(silent=True) or {}
+    return d
+
+
+@app.route("/api/ai/memory", methods=["GET", "POST", "DELETE"])
 def ai_memory_route():
     if not ok_key(request):
         return jsonify({"status": "error", "message": "Ключ неверный"}), 401
     user = request.args.get("user", "akhmad").strip() or "akhmad"
     c = conn()
+    if request.method == "POST":
+        d = request.get_json(silent=True) or {}
+        fact = add_fact(user, d.get("fact", ""))
+        c.close()
+        if not fact:
+            return jsonify({"status": "error", "message": "Факт пустой или уже есть"}), 400
+        return jsonify({"status": "ok"})
     if request.method == "DELETE":
-        c.execute("DELETE FROM ai_memory WHERE user=?", (user,))
+        fid = request.args.get("id")
+        if fid and str(fid).isdigit():
+            c.execute("DELETE FROM ai_memory WHERE user=? AND id=?", (user, int(fid)))
+        else:
+            c.execute("DELETE FROM ai_memory WHERE user=?", (user,))
         c.commit()
         c.close()
         return jsonify({"status": "cleared"})
     rows = c.execute(
-        "SELECT fact, created FROM ai_memory WHERE user=? ORDER BY id DESC LIMIT 50",
+        "SELECT id, fact, created FROM ai_memory WHERE user=? ORDER BY id DESC LIMIT 100",
         (user,),
     ).fetchall()
     c.close()
-    return jsonify({"status": "ok", "facts": [{"fact": r[0], "created": r[1]} for r in rows]})
+    return jsonify({"status": "ok", "facts": [
+        {"id": r[0], "fact": r[1], "created": r[2]} for r in rows]})
+
+
+RETRY_DELAYS = (3, 6, 10, 14)
+
+
+def ask_model(messages, model):
+    """Вызов нейросети с ретраями на 429/5xx и один ретрай на сетевой сбой."""
+    last_err = None
+    for attempt, delay in enumerate([0] + list(RETRY_DELAYS)):
+        if attempt:
+            time.sleep(delay)
+        try:
+            r = requests.post(
+                AI_BASE.rstrip("/") + "/chat/completions",
+                headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
+                json={"model": model, "messages": messages, "temperature": 0.45, "max_tokens": 3000},
+                timeout=90,
+            )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            last_err = str(e)
+            if attempt >= 1:
+                break
+            continue
+        except Exception as e:
+            return None, "Нет связи с нейросетью"
+        if r.status_code == 200:
+            try:
+                return r.json()["choices"][0]["message"]["content"], None
+            except Exception:
+                return None, "Некорректный ответ нейросети"
+        if r.status_code in (429, 500, 502, 503, 504):
+            last_err = "HTTP %s" % r.status_code
+            ra = r.headers.get("Retry-After", "")
+            try:
+                extra = max(0.0, float(ra))
+                if extra > 0:
+                    time.sleep(min(extra, 20))
+            except Exception:
+                pass
+            continue
+        return None, "Нейросеть ответила ошибкой %s" % r.status_code
+    if last_err:
+        return None, None  # обрабатываем как «сервис занят» — клиент покажет мягкий текст
+    return None, "Нейросеть не ответила"
 
 
 @app.route("/api/ai", methods=["POST"])
@@ -400,7 +670,7 @@ def ai():
         return jsonify({"status": "error", "message": "Ключ неверный"}), 401
     if not AI_KEY:
         return jsonify({"status": "error", "message": "AI_KEY не задан в /etc/workout.env"}), 400
-    d = request.get_json(silent=True) or {}
+    d = _jkey(request)
     text = str(d.get("text", "")).strip()
     image = str(d.get("image", "") or "").strip()
     user = str(d.get("user", "akhmad")).strip() or "akhmad"
@@ -408,8 +678,10 @@ def ai():
     if not text and not image:
         return jsonify({"status": "error", "message": "text или image обязательны"}), 400
     today = datetime.date.today().isoformat()
+    wd = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"][
+        datetime.date.today().weekday()]
     system = SYSTEM_PROMPT
-    system = system.replace("{today}", today)
+    system = system.replace("{today}", today + " (" + wd + ")")
     ctx = build_context(user)
     system = system.replace("{data}", ctx if ctx else "(данные пока не синхронизированы)")
     mem = get_memory(user)
@@ -417,7 +689,7 @@ def ai():
     messages = [{"role": "system", "content": system}]
     count = 0
     for m in history:
-        if count >= 24:
+        if count >= 30:
             break
         if not isinstance(m, dict):
             continue
@@ -425,7 +697,7 @@ def ai():
         if not t:
             continue
         role = "assistant" if m.get("role") == "ai" else "user"
-        messages.append({"role": role, "content": t[:1500]})
+        messages.append({"role": role, "content": t[:1200]})
         count += 1
     model = AI_MODEL
     if image:
@@ -436,36 +708,30 @@ def ai():
         messages.append({"role": "user", "content": parts})
     else:
         messages.append({"role": "user", "content": text[:4000]})
-    content = None
-    last_err = ""
-    status = None
-    for attempt in range(5):
-        r = None
-        try:
-            r = requests.post(
-                AI_BASE.rstrip("/") + "/chat/completions",
-                headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
-                json={"model": model, "messages": messages, "temperature": 0.1, "max_tokens": 2500},
-                timeout=90,
-            )
-            status = r.status_code
-        except Exception as e:
-            last_err = "Нет связи с нейросетью: %s" % e
-        if r is not None and status == 200:
-            try:
-                content = r.json()["choices"][0]["message"]["content"]
-            except Exception:
-                last_err = "Некорректный ответ нейросети"
-        elif r is not None:
-            last_err = "Нейросеть ответила ошибкой %s" % status
-        if content is not None:
-            break
-        if attempt < 4:
-            time.sleep([3, 6, 10, 14][attempt] if status == 429 else 1.5)
+    content, err = ask_model(messages, model)
     if content is None:
-        return jsonify({"status": "error", "message": last_err or "Неизвестная ошибка"}), 502
+        # 502-ошибки клиент превращает в мягкий текст и авто-повтор, поэтому не раскрываем деталей
+        return jsonify({"status": "error", "message": err or "Ассистент перегружен, попробуй ещё раз"}), 502
     reply, actions, remember = parse_ai(content)
     save_facts(user, remember)
+    # памятью управляет сервер: клиенту передаём только привычные действия
+    handled = []
+    clean = []
+    for a in actions:
+        if not isinstance(a, dict):
+            continue
+        t = a.get("type")
+        if t == "memory_add":
+            add_fact(user, a.get("text", ""))
+            handled.append(a.get("text", ""))
+        elif t == "memory_del":
+            del_fact_match(user, a.get("match", ""))
+        else:
+            clean.append(a)
+    actions = sanitize_actions(clean)
+    reply = reply.strip()
+    if not reply and not actions:
+        reply = "Понял тебя."
     return jsonify({"status": "ok", "reply": reply, "actions": actions})
 
 

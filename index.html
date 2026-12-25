@@ -206,6 +206,20 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 .ai-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;text-align:left}
 .ai-skill{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:13px;font-weight:600;color:var(--text)}
 .ai-skill svg{width:17px;height:17px;fill:var(--green);flex:none}
+.ai-skill.act{cursor:pointer}
+.ai-skill.act:active{opacity:.65}
+.ai-skill #ai-mem-count{font-weight:400;color:var(--muted);font-size:12px}
+.mem-list{margin-top:2px}
+.mem-fact{display:flex;align-items:flex-start;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mem-fact-t{flex:1;font-size:13.5px;line-height:1.45;color:var(--text);word-break:break-word}
+.mem-fact-d{font-size:11px;color:var(--muted);margin-top:3px}
+.mem-del{flex:none;width:26px;height:26px;border-radius:50%;border:none;background:var(--surface3);color:var(--muted);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mem-del:active{background:var(--danger);color:#fff}
+.mem-add{display:flex;gap:8px;margin:4px 0 12px}
+.mem-add input{flex:1;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);font-size:14px;outline:none}
+.mem-add input:focus{border-color:var(--blue)}
+.mem-add button{flex:none;border:none;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;padding:0 16px;cursor:pointer}
+.mem-note{font-size:12.5px;color:var(--muted);margin:8px 0 10px;line-height:1.45}
 .ai-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px calc(10px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:none}
 .ai-chips::-webkit-scrollbar{display:none}
 .ai-chips button{flex:none;font-size:13.5px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
@@ -698,7 +712,7 @@ const SECTIONS={
     add_exercise:{label:'упражнение',run:function(a,parts){
       const nm=String(a.name||'').trim();if(!nm)return;
       if(!DB.exercises.some(function(e){return e.name.toLowerCase()===nm.toLowerCase();}))
-        DB.exercises.push({id:uid(),name:nm,muscle:a.muscle||'Другое',type:a.type||'Сила',videoUrl:'',notes:a.notes||''});
+        DB.exercises.push({id:uid(),name:nm,muscle:a.muscle||'Другое',type:(a.type2||'Сила'),videoUrl:'',notes:a.notes||''});
       parts.push('упражнение «'+nm+'»');
     }},
     add_workout:{label:'тренировка',run:function(a,parts){
@@ -706,7 +720,7 @@ const SECTIONS={
       const w={id:uid(),date:d,name:a.name||'Тренировка',status:a.status||'done',notes:a.notes||'',exercises:[]};
       (a.exercises||[]).forEach(function(e){
         let ex=DB.exercises.find(function(x){return x.name.toLowerCase()===String(e.name||'').toLowerCase();});
-        if(!ex){ex={id:uid(),name:e.name||'Упражнение',muscle:e.muscle||'Другое',type:e.type||'Сила',videoUrl:'',notes:''};DB.exercises.push(ex);}
+        if(!ex){ex={id:uid(),name:e.name||'Упражнение',muscle:e.muscle||'Другое',type:(e.type2||'Сила'),videoUrl:'',notes:''};DB.exercises.push(ex);}
         w.exercises.push({exId:ex.id,sets:(e.sets||[]).map(function(s){return {w:Number(s[0])||0,r:Number(s[1])||0,done:w.status==='done'};})});
       });
       DB.workouts.push(w);
@@ -1401,7 +1415,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.8.0';
+const APP_VERSION='4.9.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1488,6 +1502,7 @@ function aiStatusSync(){
   const ok=!!(c.url&&c.sec);
   if(st){st.classList.toggle('off',!ok);st.innerHTML='<i></i>'+(ok?'готов помочь':'сервер не настроен');}
   if(srv)srv.style.display=ok?'none':'block';
+  if(aiMemFacts===null)aiMemFetch(aiMemCountSync);
 }
 var aiDraftT=0;
 function aiDraftSave(){
@@ -1559,7 +1574,9 @@ function aiSubmit(text,img,attempt){
       if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
       if(j.status!=='ok'){
         if(attempt<1&&!/Ключ/i.test(j.message||'')){retry();return;}
-        aiMsgs.push({role:'ai',text:'Не получилось: '+(j.message||'ошибка'),err:true,ts:Date.now()});aiSave();renderAssistant();return;
+        const em=j.message||'';
+        const soft=/ключ/i.test(em)?'Сервер не принял ключ доступа — проверь его в Настройках.':'Ассистент не смог ответить. Попробуй ещё раз.';
+        aiMsgs.push({role:'ai',text:soft,err:true,ts:Date.now()});aiSave();renderAssistant();return;
       }
       const parts=aiDoActions(j.actions||[]);
       aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts,ts:Date.now()});
@@ -1694,12 +1711,12 @@ function renderAssistant(){
     el.innerHTML='<div class="ai-hello">'
       +'<div class="ai-hello-ico"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></div>'
       +'<h3>'+greet+'!</h3>'
-      +'<p class="small muted">Я ассистент «Тренировок». Записываю данные в нужные разделы, считаю доходы и помню факты. Пиши текстом или пришли фото. Напиши «/» — покажу быстрые команды.</p>'
+      +'<p class="small muted">Я ассистент «Тренировок». Говори со мной как с человеком: запишу тренировку или смену, посчитаю доход, прочитаю фото таблиц и запомню важные факты — повторять не придётся. Напиши «/» — покажу быстрые команды.</p>'
       +'<div class="ai-skills">'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>Тренировки</div>'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg>Смены</div>'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg>Доходы</div>'
-      +'<div class="ai-skill"><svg viewBox="0 0 24 24" style="color:var(--green)"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>Память</div>'
+      +'<div class="ai-skill act" onclick="aiMemOpen()" id="ai-mem-skill"><svg viewBox="0 0 24 24" style="color:var(--green)"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>Память<span id="ai-mem-count"></span></div>'
       +'</div></div>'
       +'<div class="ai-chips">'
       +'<button onclick="aiChip(\'Запиши тренировку: сегодня 45 минут, бег\')">Запиши тренировку</button>'
@@ -1824,6 +1841,84 @@ function aiClearChat(){
   }
   aiMsgs=[];aiSave();aiCommandsHide();renderAssistant();
   if(b){b.classList.remove('warn');clearTimeout(aiClearTimer);}
+}
+/* ==================== АССИСТЕНТ: ПАМЯТЬ ==================== */
+var aiMemFacts=null;
+function aiMemCountSync(){
+  const sp=document.getElementById('ai-mem-count');
+  if(!sp)return;
+  sp.textContent=(aiMemFacts&&aiMemFacts.length)?(' · '+aiMemFacts.length):'';
+}
+function aiMemFetch(cb){
+  const c=srvCfg();
+  if(!c.url||!c.sec){if(!aiMemFacts)aiMemFacts=[];if(cb)cb(null);aiMemCountSync();return;}
+  fetch(c.url+'/api/ai/memory?user='+encodeURIComponent(c.user||'akhmad'),{headers:srvHeaders()})
+    .then(r=>r.json()).then(function(j){
+      if(j.status!=='ok'){if(!aiMemFacts)aiMemFacts=[];if(cb)cb(null);aiMemCountSync();return;}
+      aiMemFacts=j.facts||[];aiMemCountSync();if(cb)cb(aiMemFacts);
+    }).catch(function(){if(!aiMemFacts)aiMemFacts=[];aiMemCountSync();if(cb)cb(null);});
+}
+function aiMemOpen(){
+  const c=srvCfg();
+  if(!c.url||!c.sec){toast('Сначала настрой сервер в Настройках');return;}
+  openSheet('<div class="sheet-head"><button class="cancel" onclick="closeSheets()">Закрыть</button><b>Память ассистента</b><button class="save" onclick="aiMemAdd()">Добавить</button></div>'
+    +'<div class="small muted" style="margin:2px 0 10px">Факты, которые ассистент запомнил о тебе. Он сам подставляет их в каждый ответ — напоминать не нужно.</div>'
+    +'<div class="mem-add"><input id="ai-mem-in" placeholder="Например: работаю в Lamoda" maxlength="200"><button onclick="aiMemAdd()" aria-label="Добавить">+</button></div>'
+    +'<div id="ai-mem-list" class="mem-list"></div>'
+    +'<button class="btn btn-block" id="ai-mem-clear" style="margin-top:4px" onclick="aiMemClearAll()">Очистить всё</button>');
+  aiMemRender();
+  aiMemFetch(function(){
+    aiMemRender();
+    const b=document.getElementById('ai-mem-clear');
+    if(b)b.style.display=(aiMemFacts&&aiMemFacts.length)?'block':'none';
+  });
+  setTimeout(function(){const i=document.getElementById('ai-mem-in');if(i)i.focus();},350);
+}
+function aiMemRender(){
+  const el=document.getElementById('ai-mem-list');if(!el)return;
+  if(!aiMemFacts){el.innerHTML='<div class="mem-note">Загружаю…</div>';return;}
+  if(!aiMemFacts.length){el.innerHTML='<div class="mem-note">Пока пусто. Пиши ассистенту «запомни: …» — факт появится здесь сам.</div>';return;}
+  el.innerHTML=aiMemFacts.map(function(f){
+    const d=f.created?f.created.slice(8,10)+'.'+f.created.slice(5,7)+'.'+f.created.slice(0,4):'';
+    return '<div class="mem-fact"><div class="mem-fact-t">'+h(f.fact)+'<div class="mem-fact-d">'+d+'</div></div><button class="mem-del" onclick="aiMemDel('+f.id+')" aria-label="Удалить">×</button></div>';
+  }).join('');
+}
+function aiMemAdd(){
+  const i=document.getElementById('ai-mem-in');
+  if(!i)return;
+  const t=i.value.trim();
+  if(!t){toast('Напиши факт');return;}
+  const c=srvCfg();
+  if(!c.url||!c.sec){toast('Сервер не настроен');return;}
+  fetch(c.url+'/api/ai/memory',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({user:c.user||'akhmad',fact:t})})
+    .then(r=>r.json()).then(function(j){
+      if(j.status!=='ok'){toast('Не вышло: '+(j.message||'ошибка'));return;}
+      i.value='';toast('Запомнила');
+      aiMemFetch(function(){aiMemRender();});
+    }).catch(function(){toast('Сервер недоступен');});
+}
+function aiMemDel(id){
+  const c=srvCfg();
+  if(!c.url||!c.sec)return;
+  fetch(c.url+'/api/ai/memory?user='+encodeURIComponent(c.user||'akhmad')+'&id='+id,{method:'DELETE',headers:srvHeaders()})
+    .then(r=>r.json()).then(function(){toast('Факт удалён');aiMemFetch(function(){aiMemRender();});})
+    .catch(function(){toast('Сервер недоступен');});
+}
+function aiMemClearAll(){
+  const b=document.getElementById('ai-mem-clear');
+  if(b&&!b.classList.contains('warn')){
+    b.classList.add('warn');toast('Нажми ещё раз, чтобы стереть всю память');
+    setTimeout(function(){if(b)b.classList.remove('warn');},3000);
+    return;
+  }
+  const c=srvCfg();
+  if(!c.url||!c.sec)return;
+  fetch(c.url+'/api/ai/memory?user='+encodeURIComponent(c.user||'akhmad'),{method:'DELETE',headers:srvHeaders()})
+    .then(r=>r.json()).then(function(){
+      aiMemFacts=[];aiMemCountSync();aiMemRender();
+      const cb=document.getElementById('ai-mem-clear');if(cb)cb.style.display='none';
+      toast('Память очищена');
+    }).catch(function(){toast('Сервер недоступен');});
 }
 function aiDoActions(acts){
   const parts=[];
