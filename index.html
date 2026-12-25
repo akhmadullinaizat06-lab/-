@@ -98,8 +98,9 @@ html[data-theme="light"]{
 .seg{display:flex; background:var(--surface2); border-radius:12px; padding:2px; margin-bottom:16px}
 .seg button{flex:1; border:none; background:transparent; color:var(--muted); padding:9px 4px; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; font-family:inherit; transition:background .2s ease,color .2s ease}
 .seg button.on{background:var(--surface3); color:var(--text)}
-.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.07); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate}
+.tabs{position:fixed; bottom:calc(12px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%); width:calc(100% - 20px); max-width:calc(480px - 20px); z-index:30; display:flex; justify-content:space-between; align-items:stretch; background:rgba(22,22,24,.07); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); border:.5px solid rgba(255,255,255,.07); border-radius:32px; padding:7px 9px; box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 .5px rgba(255,255,255,.10),inset 0 -0.5px rgba(255,255,255,.03);isolation:isolate;transition:transform .26s cubic-bezier(.32,.72,0,1),opacity .26s ease}
 .light .tabs{background:rgba(255,255,255,.10); border-color:rgba(0,0,0,.05); box-shadow:0 8px 24px rgba(0,0,0,.06),inset 0 .5px rgba(255,255,255,.5)}
+body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-events:none}
 .dock-glow{display:none}
 .tab{flex:1; background:none; border:none; color:var(--muted); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:10px 0; font-family:inherit; transition:color .35s ease}
 .tab .ico{width:52px; height:36px; border-radius:18px; display:flex; align-items:center; justify-content:center; transition:transform .3s cubic-bezier(.32,1.35,.4,1); position:relative; z-index:1}
@@ -160,24 +161,24 @@ html[data-theme="light"]{
 #view-assistant{flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden;background:var(--bg)}
 .screen.active#view-assistant{display:flex}
 .ai-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;background:var(--topbg);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--line)}
-.ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0BB89C,#2BD57B);box-shadow:0 4px 14px rgba(11,184,156,.35)}
-.ai-ava svg{width:19px;height:19px;fill:#fff}
+.ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
+.ai-ava svg{width:26px;height:26px;fill:none}
 .ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 108px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
 .ai-head-t b{font-size:16.5px}
 .ai-status{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
 .ai-status i{width:6px;height:6px;border-radius:3px;background:var(--green);display:inline-block;flex:none}
 .ai-status.off i{background:var(--orange)}
-.ai-trash{width:36px;height:36px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
+.ai-trash{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
 .ai-trash svg{width:17px;height:17px;fill:currentColor}
 .ai-trash.warn{color:var(--red);border-color:var(--red)}
-.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 12px 8px;-webkit-overflow-scrolling:touch}
+.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 12px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;will-change:scroll-position}
 .ai-chat::before{content:'';margin-top:auto;flex:none;height:0}
 .ai-msg{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0;flex:none;animation:aiIn .22s ease both}
 .ai-msg.me{align-items:flex-end}
 @keyframes aiIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ai-row{display:flex;align-items:flex-end;gap:7px;max-width:100%}
-.ai-ava-mini{width:24px;height:24px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0BB89C,#2BD57B)}
-.ai-ava-mini svg{width:12px;height:12px;fill:#fff}
+.ai-ava-mini{width:24px;height:24px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
+.ai-ava-mini svg{width:18px;height:18px;fill:none}
 .ai-col{display:flex;flex-direction:column;min-width:0;max-width:calc(100vw - 90px)}
 .ai-bub{max-width:100%;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;cursor:default}
 .ai-msg.ai .ai-bub{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:0 1px 8px rgba(0,0,0,.07)}
@@ -198,8 +199,8 @@ html[data-theme="light"]{
 .ai-err{border-color:rgba(255,69,58,.45) !important;background:rgba(255,69,58,.08) !important}
 .ai-err-btn{margin-top:8px;font-size:13px;font-weight:600;color:var(--blue);background:none;border:none;padding:0;cursor:pointer;align-self:flex-start}
 .ai-hello{margin:auto;padding:0 20px;text-align:center;max-width:360px;width:100%}
-.ai-hello-ico{width:68px;height:68px;border-radius:22px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0BB89C,#2BD57B);box-shadow:0 8px 24px rgba(11,184,156,.35)}
-.ai-hello-ico svg{width:32px;height:32px;fill:#fff}
+.ai-hello-ico{width:68px;height:68px;border-radius:22px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;color:var(--text)}
+.ai-hello-ico svg{width:54px;height:54px;fill:none}
 .ai-hello h3{margin:0 0 6px;font-size:20px}
 .ai-hello p{margin:0 auto 16px;line-height:1.5;max-width:300px}
 .ai-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;text-align:left}
@@ -213,7 +214,9 @@ html[data-theme="light"]{
 .ai-preview img{width:54px;height:54px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
 .ai-prev-x{width:28px;height:28px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:13px;flex:none}
 .ai-srv{flex:none;margin:0 12px 6px;font-size:12.5px;font-weight:600;color:var(--orange);background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.35);border-radius:12px;padding:8px 12px;text-align:center;cursor:pointer}
-.ai-compose{flex:none;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+.ai-compose{flex:none;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px));transition:padding-bottom .26s cubic-bezier(.32,.72,0,1)}
+body.kb .ai-compose{padding-bottom:10px}
+body.kb .ai-down{display:none!important}
 .ai-plus,.ai-send{width:38px;height:38px;border-radius:19px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ai-plus{background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:18px}
 .ai-send{background:var(--blue);border:none;color:#fff;opacity:.4;transition:opacity .2s,transform .12s}
@@ -471,7 +474,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
   </div>
 
   <div class="screen" id="view-work">
-    <div class="card">
+    <div class="card" id="wk-cal-card">
       <div class="cal-head"><button class="wk-nav" onclick="wkNav(-1)" aria-label="Предыдущий месяц">‹</button><b id="wk-title" onclick="wkToday()" style="cursor:pointer"></b><button class="wk-nav" onclick="wkNav(1)" aria-label="Следующий месяц">›</button><button class="wk-add" id="wk-add" onclick="wkPlanToggle()" aria-label="Планирование смен">+</button></div>
       <div class="cal-grid" id="wk-grid"></div>
     </div>
@@ -497,7 +500,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
 
   <div class="screen" id="view-assistant">
     <div class="ai-head">
-      <div class="ai-ava"><svg viewBox="0 0 24 24"><path d="M9.5 2.5l1.35 4.15L15 8l-4.15 1.35L9.5 13.5l-1.35-4.15L4 8l4.15-1.35zM17.5 12.5l.9 2.75 2.75.9-2.75.9-.9 2.75-.9-2.75-2.75-.9 2.75-.9z"></path></svg></div>
+      <div class="ai-ava"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></div>
       <div class="ai-head-t"><b>Ассистент</b><span class="ai-status" id="ai-status"><i></i>готов помочь</span></div>
       <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
     </div>
@@ -580,7 +583,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
     <span class="dock-glow" id="dock-glow"></span>
     <button class="tab on" data-v="work" aria-label="Работа" onclick="dockTab('work')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg></button>
     <button class="tab" data-v="health" aria-label="Здоровье" onclick="dockTab('health')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></span></button>
-    <button class="tab" data-v="assistant" aria-label="Ассистент" onclick="dockTab('assistant')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9.5 2.5l1.35 4.15L15 8l-4.15 1.35L9.5 13.5l-1.35-4.15L4 8l4.15-1.35zM17.5 12.5l.9 2.75 2.75.9-2.75.9-.9 2.75-.9-2.75-2.75-.9 2.75-.9z"></path></svg></span></button>
+    <button class="tab" data-v="assistant" aria-label="Ассистент" onclick="dockTab('assistant')"><span class="ico"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></span></button>
     <button class="tab" data-v="content" aria-label="Контент" onclick="dockTab('content')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></span></button>
     <button class="tab" data-v="finance" aria-label="Финансы" onclick="dockTab('finance')"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></span></button>
   </nav>
@@ -1398,7 +1401,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.7.7';
+const APP_VERSION='4.8.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1617,7 +1620,7 @@ function aiScrollDown(){
   el.scrollTo({top:el.scrollHeight,behavior:'smooth'});
 }
 function aiMsgHTML(m,idx){
-  const AvaSvg='<svg viewBox="0 0 24 24"><path d="M9.5 2.5l1.35 4.15L15 8l-4.15 1.35L9.5 13.5l-1.35-4.15L4 8l4.15-1.35zM17.5 12.5l.9 2.75 2.75.9-2.75.9-.9 2.75-.9-2.75-2.75-.9 2.75-.9z"></path></svg>';
+  const AvaSvg='<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>';
   const prev=idx>0?aiMsgs[idx-1]:null;
   let day='';
   if(m.ts&&(!prev||!prev.ts||aiDayLabel(m.ts)!==aiDayLabel(prev.ts)))day='<div class="ai-day">'+aiDayLabel(m.ts)+'</div>';
@@ -1689,14 +1692,14 @@ function renderAssistant(){
     const hour=new Date().getHours();
     const greet=hour<6?'Доброй ночи':hour<12?'Доброе утро':hour<18?'Добрый день':'Добрый вечер';
     el.innerHTML='<div class="ai-hello">'
-      +'<div class="ai-hello-ico"><svg viewBox="0 0 24 24"><path d="M9.5 2.5l1.35 4.15L15 8l-4.15 1.35L9.5 13.5l-1.35-4.15L4 8l4.15-1.35zM17.5 12.5l.9 2.75 2.75.9-2.75.9-.9 2.75-.9-2.75-2.75-.9 2.75-.9z"></path></svg></div>'
+      +'<div class="ai-hello-ico"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></div>'
       +'<h3>'+greet+'!</h3>'
       +'<p class="small muted">Я ассистент «Тренировок». Записываю данные в нужные разделы, считаю доходы и помню факты. Пиши текстом или пришли фото. Напиши «/» — покажу быстрые команды.</p>'
       +'<div class="ai-skills">'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>Тренировки</div>'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"></path></svg>Смены</div>'
       +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg>Доходы</div>'
-      +'<div class="ai-skill"><svg viewBox="0 0 24 24"><path d="M9.5 2.5l1.35 4.15L15 8l-4.15 1.35L9.5 13.5l-1.35-4.15L4 8l4.15-1.35zM17.5 12.5l.9 2.75 2.75.9-2.75.9-.9 2.75-.9-2.75-2.75-.9 2.75-.9z"></path></svg>Память</div>'
+      +'<div class="ai-skill"><svg viewBox="0 0 24 24" style="color:var(--green)"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>Память</div>'
       +'</div></div>'
       +'<div class="ai-chips">'
       +'<button onclick="aiChip(\'Запиши тренировку: сегодня 45 минут, бег\')">Запиши тренировку</button>'
@@ -2702,17 +2705,7 @@ function wkPayHistory(){
 }
 function wkToday(){const n=new Date();wkY=n.getFullYear();wkM=n.getMonth();renderWork();}
 var wkSwipeInit=false;
-function wkInitSwipe(){
-  if(wkSwipeInit)return;wkSwipeInit=true;
-  const g=document.getElementById('wk-grid');if(!g)return;
-  let x0=null;
-  g.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
-  g.addEventListener('touchend',function(e){
-    if(x0===null)return;
-    const dx=e.changedTouches[0].clientX-x0;x0=null;
-    if(Math.abs(dx)>40)wkNav(dx<0?1:-1);
-  },{passive:true});
-}
+function wkInitSwipe(){/* переключение месяцев в календаре обрабатывает глобальный свайп в зоне #wk-cal-card */}
 /* ==================== СЕРВЕР ==================== */
 function srvCfg(){
   const st=DB.settings||{};
@@ -2900,23 +2893,33 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload();});
   navigator.serviceWorker.register('service-worker.js').catch(()=>{});
 }
-/* Свайп между разделами */
-let swX=0,swY=0,swT=0;
+/* Свайп: зона календаря — месяцы, остальное — разделы */
+let swX=0,swY=0,swT=0,swCal=false;
 const SW_ORDER=['work','health','assistant','content','finance'];
 document.addEventListener('touchstart',e=>{
   if(document.getElementById('sheet').classList.contains('show'))return;
-  if(e.target.closest&&e.target.closest('.chips,input,select,textarea,.ai-chat'))return;
+  if(e.target.closest&&e.target.closest('.chips,input,select,textarea')){swT=0;return;}
   swX=e.touches[0].clientX;swY=e.touches[0].clientY;swT=Date.now();
+  swCal=!!(e.target.closest&&e.target.closest('#wk-cal-card'));
 },{passive:true});
 document.addEventListener('touchend',e=>{
   if(!swT)return;
   const dx=e.changedTouches[0].clientX-swX,dy=e.changedTouches[0].clientY-swY,dt=Date.now()-swT;swT=0;
   if(Math.abs(dx)<60||Math.abs(dy)>50||dt>700)return;
-  const cur=(document.querySelector('.screen.active')||{id:''}).id.replace('view-','');
+  if(swCal){wkNav(dx<0?1:-1);return;}
+  const curView=(document.querySelector('.screen.active')||{id:''}).id.replace('view-','');
+  const cur=PARENT_OF[curView]||curView;
   let i=SW_ORDER.indexOf(cur);if(i<0)i=0;
   const next=dx<0?SW_ORDER[Math.min(i+1,SW_ORDER.length-1)]:SW_ORDER[Math.max(i-1,0)];
   if(next!==cur)showView(next,dx<0?'enter-right':'enter-left');
 },{passive:true});
+/* Клавиатура: прячем док-бар, пока поле ввода ассистента в фокусе */
+(function(){
+  const inp=document.getElementById('ai-input');
+  if(!inp)return;
+  inp.addEventListener('focus',function(){document.body.classList.add('kb');});
+  inp.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement!==inp)document.body.classList.remove('kb');},60);});
+})();
 function splashRun(){
   const sp=document.getElementById('splash');if(!sp)return;
   const unlock=function(){
