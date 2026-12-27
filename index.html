@@ -397,6 +397,13 @@ html[data-theme="light"] .ana-tabs button.on{background:rgba(255,255,255,.78);bo
 .acal-day.edge:after{display:none}
 .acal-legend{display:flex;gap:12px;align-items:center;margin:6px 2px 0;font-size:10.5px;color:var(--muted)}
 .acal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.abars{display:flex;align-items:flex-end;gap:4px;height:110px;padding:4px 2px 0}
+.abar-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.abar-val{font-size:9px;color:var(--muted);white-space:nowrap;margin-bottom:2px;font-variant-numeric:tabular-nums}
+.abar{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#0A84FF,#3a9bff);min-height:3px;transition:height .3s ease}
+.abar.alt{background:linear-gradient(180deg,#FF9F0A,#ffc46b)}
+.abar.zero{background:var(--surface3)}
+.abar-lbl{font-size:9.5px;color:var(--muted);margin-top:4px;white-space:nowrap}
 #wk-planbar .wk-typechips{margin-bottom:0}
 /* ==================== SPLASH ==================== */
 html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overflow:hidden!important;height:100%}
@@ -1435,7 +1442,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.10.0';
+const APP_VERSION='4.11.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -2289,7 +2296,7 @@ function wkApplyPeaks(d,raw,parts){
 var ANA_PAL=['#0A84FF','#FF9F0A','#30D158','#BF5AF2','#64D2FF','#FF453A','#8E8E93'];
 var ANA_MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 function wkAnaData(mk){
-  const agg={};let shifts=0,peaks=0,net=0,hours=0;const byMonth={};
+  const agg={};let shifts=0,peaks=0,net=0,hours=0;const byMonth={};let allShifts=0,planned=0;const daySet={};
   let baseSum=0,paySum=0,best={d:'',v:-1};
   const today=iso(new Date());
   const inM=function(s){return mk?(s||'').slice(0,7)===mk:true;};
@@ -2300,14 +2307,17 @@ function wkAnaData(mk){
   (DB.work||[]).forEach(function(w){
     if(w.kind!=='shift'||!w.date)return;
     if(mk&&w.date.slice(0,7)!==mk)return;
-    const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
+    allShifts++;
+    const cc=wkCalc(w);
+    if(!w.done&&cc.peaks===0){planned++;return;}
     shifts++;peaks+=cc.peaks;net+=cc.net;hours+=(+w.hours||cc.hours||0);baseSum+=cc.base;paySum+=cc.pay;
+    if(cc.peaks>0)daySet[w.date]=1;
     if(cc.peaks>best.v)best={d:w.date,v:cc.peaks};
     const n=wkNormOps(w.ops||{});
     Object.keys(n).forEach(function(k){if(n[k])agg[k]=(agg[k]||0)+n[k];});
     const mo=w.date.slice(0,7);byMonth[mo]=(byMonth[mo]||0)+cc.net;
   });
-  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,baseSum:baseSum,paySum:paySum,best:best,byMonth:byMonth,tips:tips,bon:bon,adj:adj};
+  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,baseSum:baseSum,paySum:paySum,best:best,byMonth:byMonth,tips:tips,bon:bon,adj:adj,allShifts:allShifts,planned:planned,daysWorked:Object.keys(daySet).length};
 }
 function wkMonthIncome(mk){
   const d=wkAnaData();
@@ -2332,11 +2342,19 @@ function wkAnaCard(){
   const d=wkAnaData(mk);
   const total=d.net+d.tips.total+d.bon.total-d.adj.total;
   const mm=ANA_MON[wkM]+' '+wkY;
-  if(!d.shifts&&!(total>0)){el.innerHTML='<div style="text-align:center;padding:6px 0"><div style="font-weight:800;font-size:17px">Аналитика · '+mm+'</div><div class="small muted" style="margin-top:4px">Смен за месяц нет — загляни в календарь</div></div>';return;}
+  if(!d.allShifts&&!(total>0)){el.innerHTML='<div style="text-align:center;padding:6px 0"><div style="font-weight:800;font-size:17px">Аналитика · '+mm+'</div><div class="small muted" style="margin-top:4px">Смен за месяц нет — загляни в календарь</div></div>';return;}
+  if(!d.shifts){
+    // смены запланированы, пики ещё не внесены
+    el.innerHTML='<div style="text-align:center;padding:6px 0"><div style="font-weight:800;font-size:17px">Аналитика · '+mm+'</div><div class="small muted" style="margin-top:4px">Смен: '+d.allShifts+' · нет внесённых данных</div>'
+      +(total>0?('<div style="font-weight:800;font-size:20px;color:var(--green);margin-top:4px">'+wkMoney(total)+'</div><div class="small muted">на руки за '+MONTHS_NOM[wkM].toLowerCase()+'</div><div class="small muted" style="margin-top:2px">внеси пики — статистика смен появится</div>')
+      :('<div class="small muted" style="margin-top:2px">Внеси пики за смены — и здесь появится аналитика</div>'))+'</div>';
+    return;
+  }
+  const planTxt=d.planned?(' · ещё '+d.planned+' в плане'):'';
   const entries=Object.keys(d.agg).map(function(k){const t=wkCfg().types.find(function(x){return x.id===k;});return {k:k,nm:t?t.nm:'Другое',v:d.agg[k]};}).sort(function(a,b){return b.v-a.v;});
   const donut=wkDonutHTML(entries.map(function(e){return e.v;}),entries.map(function(e,i){return ANA_PAL[i%ANA_PAL.length];}),104,String(d.peaks),'пиков за месяц');
   el.innerHTML='<div style="display:flex;align-items:center;gap:14px">'+donut
-    +'<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:17px">Аналитика · '+mm+'</div><div class="small muted">'+d.shifts+' смен · '+nSp(d.peaks)+' пиков</div><div style="font-weight:800;font-size:20px;color:var(--green);margin-top:2px">'+wkMoney(total)+'</div><div class="small muted">на руки за '+MONTHS_NOM[wkM].toLowerCase()+'</div><div class="small" style="margin-top:6px;color:var(--blue);font-weight:600">Открыть подробно ›</div></div></div>';
+    +'<div class="grow" style="min-width:0"><div style="font-weight:800;font-size:17px">Аналитика · '+mm+'</div><div class="small muted">'+d.shifts+' смен'+planTxt+' · '+nSp(d.peaks)+' пиков</div><div style="font-weight:800;font-size:20px;color:var(--green);margin-top:2px">'+wkMoney(total)+'</div><div class="small muted">на руки за '+MONTHS_NOM[wkM].toLowerCase()+'</div><div class="small" style="margin-top:6px;color:var(--blue);font-weight:600">Открыть подробно ›</div></div></div>';
 }
 var anaMode='month',anaFrom=null,anaTo=null,anaCalY=null,anaCalM=null;
 function anaMkLabel(mk){return ANA_MON[+mk.slice(5)-1].toLowerCase()+' '+mk.slice(0,4);}
@@ -2354,12 +2372,15 @@ function anaFirstLast(){
   return {from:a,to:b};
 }
 function anaPeriodData(from,to){
-  const agg={};let shifts=0,peaks=0,net=0,hours=0,tips=0,tipN=0,bon=0,bonN=0,adj=0,adjN=0;
+  const agg={};let shifts=0,peaks=0,net=0,hours=0,tips=0,tipN=0,bon=0,bonN=0,adj=0,adjN=0;let allShifts=0,planned=0;const daySet={};
   let best={d:'',v:-1};let bSum=0,pSum=0,today=iso(new Date());
   (DB.work||[]).forEach(function(w){
     if(w.kind!=='shift'||!w.date||w.date<from||w.date>to)return;
-    const cc=wkCalc(w);if(!w.done&&cc.peaks===0)return;
+    allShifts++;
+    const cc=wkCalc(w);
+    if(!w.done&&cc.peaks===0){planned++;return;}
     shifts++;peaks+=cc.peaks;net+=cc.net;hours+=(+w.hours||cc.hours||0);bSum+=cc.base;pSum+=cc.pay;
+    if(cc.peaks>0)daySet[w.date]=1;
     const n=wkNormOps(w.ops||{});
     Object.keys(n).forEach(function(k){if(n[k])agg[k]=(agg[k]||0)+n[k];});
     if(cc.peaks>best.v)best={d:w.date,v:cc.peaks};
@@ -2367,7 +2388,8 @@ function anaPeriodData(from,to){
   (DB.tips||[]).forEach(function(x){const p=x.payDate||'';if(p>=from&&p<=to){tips+=+x.amount||0;tipN++;}});
   (DB.bonuses||[]).forEach(function(b){const p=b.payDate||'';if(p>=from&&p<=to){bon+=b.net||0;bonN++;}});
   (DB.adjusts||[]).forEach(function(k){const p=k.payDate||'';if(p>=from&&p<=to){adj+=+k.amount||0;adjN++;}});
-  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,bSum:bSum,pSum:pSum,tips:tips,tipN:tipN,bon:bon,bonN:bonN,adj:adj,adjN:adjN,best:best,gotOk:to<=today};
+  const days=Math.max(1,Math.round((new Date(Math.min(new Date(to+'T23:59:59'),new Date(today+'T23:59:59'))-new Date(from+'T00:00:00')))/86400000)+1);
+  return {agg:agg,shifts:shifts,peaks:peaks,net:net,hours:hours,bSum:bSum,pSum:pSum,tips:tips,tipN:tipN,bon:bon,bonN:bonN,adj:adj,adjN:adjN,best:best,gotOk:to<=today,allShifts:allShifts,planned:planned,daysWorked:Object.keys(daySet).length,days:days};
 }
 function anaEntries(dd){
   return Object.keys(dd.agg).map(function(k){const t=wkCfg().types.find(function(x){return x.id===k;});return {k:k,nm:t?t.nm:'Другое',v:dd.agg[k]};}).sort(function(a,b){return b.v-a.v;});
@@ -2375,11 +2397,12 @@ function anaEntries(dd){
 function anaStatBlock(dd,label){
   const entries=anaEntries(dd);
   const total=dd.net+dd.tips+dd.bon-dd.adj;
+  const planTxt=dd.planned?(' · ещё '+dd.planned+' в плане'):'';
   let html='<div style="display:flex;align-items:center;gap:16px;margin:6px 0 10px">'
     +wkDonutHTML(entries.map(function(e){return e.v;}),entries.map(function(e,i){return ANA_PAL[i%ANA_PAL.length];}),168,String(dd.peaks),'пиков за период')
     +'<div class="grow" style="min-width:0">'
     +'<div class="ana-row" style="border-bottom:none;padding:0 0 6px"><span class="wk-dot" style="background:'+ANA_PAL[0]+'"></span><div class="grow" style="font-size:13.5px">'+(entries[0]?h(entries[0].nm):'—')+'</div><b>'+(entries[0]?nSp(entries[0].v):0)+'</b></div>'
-    +'<div class="small muted" style="line-height:1.7">'+dd.shifts+' смен · '+nSp(dd.peaks)+' пиков · '+Math.round(dd.hours)+' ч<br>Среднее за смену: '+Math.round(dd.peaks/Math.max(1,dd.shifts))+' пиков'+(dd.shifts?', '+wkMoney(dd.net/dd.shifts):'')+'</div>'
+    +'<div class="small muted" style="line-height:1.7">'+dd.shifts+' смен'+planTxt+' · '+nSp(dd.peaks)+' пиков · '+Math.round(dd.hours)+' ч<br>Среднее за смену: '+Math.round(dd.peaks/Math.max(1,dd.shifts))+' пиков'+(dd.shifts?', '+wkMoney(dd.net/dd.shifts):'')+'</div>'
     +'</div></div>';
   html+='<div class="field"><label>Распределение пиков по операциям</label>'
     +(entries.length?entries.map(function(e,i){const pc=dd.peaks?Math.round(e.v/dd.peaks*100):0;return '<div class="ana-row"><span class="wk-dot" style="background:'+ANA_PAL[i%ANA_PAL.length]+'"></span><div class="grow" style="min-width:0">'+h(e.nm)+'</div><div class="small muted" style="margin-right:8px">'+pc+'%</div><b>'+nSp(e.v)+'</b></div>';}).join(''):'<div class="small muted" style="padding:2px 0 4px">Операций за период нет</div>')
@@ -2395,9 +2418,15 @@ function anaStatBlock(dd,label){
     +'</div></div>';
   const share=dd.bSum+dd.pSum?Math.round(dd.pSum/Math.max(1,dd.bSum+dd.pSum)*100):0;
   const pph=dd.hours?dd.peaks/dd.hours:0;
+  const days=dd.days||Math.max(1,dd.shifts);
+  const perDay=total/days;
+  const perWeek=dd.shifts/Math.max(1,days/7);
   html+='<div class="field"><label>Показатели '+label+'</label><div class="ios-group">'
     +'<div class="ana-row"><div class="grow">Средний доход за смену</div><b>'+(dd.shifts?wkMoney(dd.net/dd.shifts):'—')+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Доход в день</div><b>'+(total>0?wkMoney(perDay):'—')+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Смен в неделю</div><b>'+(dd.shifts?perWeek.toFixed(1).replace('.',','):'—')+'</b></div>'
     +'<div class="ana-row"><div class="grow">Пиков в час</div><b>'+(pph?pph.toFixed(1).replace('.',','):'—')+'</b></div>'
+    +'<div class="ana-row"><div class="grow">Дней отработано</div><b>'+(dd.daysWorked?dd.daysWorked+' из '+days:'—')+'</b></div>'
     +'<div class="ana-row"><div class="grow">Доля пиков в доходе</div><b>'+share+'%</b></div>'
     +'<div class="ana-row" style="border-bottom:none"><div class="grow">Лучший день'+(dd.best.v>0?' — '+h(fmtDateFull(dd.best.d)):'')+'</div><b>'+(dd.best.v>0?nSp(dd.best.v)+' пиков':'—')+'</b></div>'
     +'</div></div>';
@@ -2407,8 +2436,13 @@ function anaMonthPage(){
   const mk=anaMk();
   const dd=wkAnaData(mk);
   const total=dd.net+dd.tips.total+dd.bon.total-dd.adj.total;
-  if(!dd.shifts&&!(total>0))return '<div class="small muted" style="padding:10px 0 4px">За '+anaMkLabel(mk)+' смен нет — заполни календарь.</div>';
-  return anaStatBlock({agg:dd.agg,shifts:dd.shifts,peaks:dd.peaks,net:dd.net,hours:dd.hours,bSum:dd.baseSum,pSum:dd.paySum,tips:dd.tips.total,tipN:0,bon:dd.bon.total,bonN:0,adj:dd.adj.total,adjN:0,best:dd.best||{d:'',v:-1},gotOk:mk<=iso(new Date()).slice(0,7),tipsGot:dd.tips.got,bonGot:dd.bon.got,adjGot:dd.adj.got},'за '+anaMkLabel(mk));
+  if(!dd.shifts&&!(total>0)){
+    if(dd.allShifts>0)return '<div class="small muted" style="padding:10px 0 4px">За '+anaMkLabel(mk)+' нет внесённых данных: смены запланированы ('+dd.allShifts+'), но пики не внесены. Заполни смены — и здесь появится статистика.</div>';
+    return '<div class="small muted" style="padding:10px 0 4px">За '+anaMkLabel(mk)+' смен нет — заполни календарь.</div>';
+  }
+  const dim=new Date(wkY,wkM+1,0).getDate();
+  const days=mk===iso(new Date()).slice(0,7)?+iso(new Date()).slice(8):dim;
+  return anaStatBlock({agg:dd.agg,shifts:dd.shifts,peaks:dd.peaks,net:dd.net,hours:dd.hours,bSum:dd.baseSum,pSum:dd.paySum,tips:dd.tips.total,tipN:0,bon:dd.bon.total,bonN:0,adj:dd.adj.total,adjN:0,best:dd.best||{d:'',v:-1},gotOk:mk<=iso(new Date()).slice(0,7),tipsGot:dd.tips.got,bonGot:dd.bon.got,adjGot:dd.adj.got,allShifts:dd.allShifts,planned:dd.planned,daysWorked:dd.daysWorked,days:days},'за '+anaMkLabel(mk));
 }
 function anaDayPick(d){
   if(!anaFrom||(anaFrom&&anaTo)){anaFrom=d;anaTo=null;}
@@ -2441,6 +2475,38 @@ function anaCalHTML(){
   html+='</div></div>';
   return html;
 }
+function anaBarRow(list,vals,fmt,alt){
+  const max=Math.max(1,Math.max.apply(null,vals.concat([0])));
+  return '<div class="abars">'+list.map(function(mk,i){
+    const v=vals[i];const hgt=v>0?Math.max(6,Math.round(v/max*84)):3;
+    return '<div class="abar-col"><div class="abar-val">'+(v>0?fmt(v):'')+'</div><div class="abar'+(alt?' alt':'')+(v>0?'':' zero')+'" style="height:'+hgt+'px"></div><div class="abar-lbl">'+(mk.slice(5)==='01'?mk.slice(2,4):ANA_MON[+mk.slice(5)-1].slice(0,3).toLowerCase())+'</div></div>';
+  }).join('')+'</div>';
+}
+function anaBarsHTML(){
+  const now=new Date();const cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  let from=cur;
+  (DB.work||[]).forEach(function(w){if(w.kind==='shift'&&w.date){const m=w.date.slice(0,7);if(m&&m<from)from=m;}});
+  (DB.tips||[]).forEach(function(x){const m=(x.payDate||'').slice(0,7);if(m&&m<from)from=m;});
+  (DB.bonuses||[]).forEach(function(x){const m=(x.payDate||'').slice(0,7);if(m&&m<from)from=m;});
+  (DB.adjusts||[]).forEach(function(x){const m=(x.payDate||'').slice(0,7);if(m&&m<from)from=m;});
+  let y=+from.slice(0,4),m=+from.slice(5,7)-1;const list=[];
+  while(true){const mk=y+'-'+String(m+1).padStart(2,'0');if(mk>cur)break;list.push(mk);m++;if(m>11){m=0;y++;}}
+  if(list.length>12)list.splice(0,list.length-12);
+  if(!list.length)return '';
+  const inc=[],pk=[];
+  list.forEach(function(mk){const d=wkAnaData(mk);inc.push(d.net+d.tips.total+d.bon.total-d.adj.total);pk.push(d.peaks);});
+  const hasInc=inc.some(function(v){return v>0;}),hasPk=pk.some(function(v){return v>0;});
+  if(!hasInc&&!hasPk)return '';
+  const bestM=inc.reduce(function(b,v,i){return v>(b.v==null?-1:b.v)?{v:v,mk:list[i]}:b;},{v:null});
+  let html='<div class="field" style="margin-top:4px"><label>Доход по месяцам, на руки</label>';
+  html+=hasInc?anaBarRow(list,inc,function(v){return v>=1000?(Math.round(v/100)/10).toFixed(1).replace('.',',')+'к':String(Math.round(v));},false):'<div class="small muted" style="padding:2px 0 4px">Доходов пока нет</div>';
+  html+='</div>';
+  if(hasPk){
+    html+='<div class="field"><label>Пики по месяцам</label>'+anaBarRow(list,pk,function(v){return String(v);},true)+'</div>';
+  }
+  if(bestM.v>0)html+='<div class="small muted" style="margin:2px 2px 6px">Лучший месяц — '+ANA_MON[+bestM.mk.slice(5)-1].toLowerCase()+' '+bestM.mk.slice(0,4)+': '+wkMoney(bestM.v)+'</div>';
+  return html;
+}
 function anaStatsPage(){
   if(anaCalY===null){anaCalY=wkY===null?new Date().getFullYear():wkY;anaCalM=wkM===null?new Date().getMonth():wkM;}
   let html=anaCalHTML();
@@ -2450,6 +2516,7 @@ function anaStatsPage(){
     +'<button class="wk-glass" onclick="anaAll()">Весь период</button>'
     +'<button class="wk-glass" onclick="anaReset()">Сброс</button>'
     +'</div>';
+  html+=anaBarsHTML();
   if(anaFrom&&anaTo){
     html+='<div id="ana-stats">'+anaStatBlock(anaPeriodData(anaFrom,anaTo),'за период '+anaShort(anaFrom)+' — '+anaShort(anaTo))+'</div>';
   }else{
@@ -2465,7 +2532,7 @@ function anaRender(){
 function wkOpenAnalytics(){
   const cm=anaMk();
   const dd=wkAnaData(cm);
-  const hasData=dd.shifts>0||dd.tips.total>0||dd.bon.total>0||dd.adj.total>0;
+  const hasData=dd.allShifts>0||dd.tips.total>0||dd.bon.total>0||dd.adj.total>0;
   if(!hasData){openSheet(wkGlassHead('Аналитика зарплаты',null,null)+'<div class="small muted" style="padding:12px 0">За '+anaMkLabel(cm)+' смен нет — заполни календарь.</div>');return;}
   anaMode='month';anaFrom=null;anaTo=null;anaCalY=null;anaCalM=null;
   openSheet(wkGlassHead('Аналитика зарплаты',null,null)+'<div class="ana-tabs" id="ana-tabs"><button class="on" onclick="anaTab(\'month\')">Месяц</button><button onclick="anaTab(\'stats\')">Статистика</button></div><div id="ana-page"></div>');
@@ -2717,20 +2784,30 @@ function wkOpenTips(){
   openSheet(html);
 }
 function wkTipsEditor(x){
-  wkEdit=x?{id:x.id,amount:x.amount,payDate:x.payDate}:{id:null,amount:'',payDate:wkNextSalaryDate()};
+  wkEdit=x?{id:x.id,amount:x.amount,payDate:x.payDate}:{id:null,amount:'',payDate:iso(new Date())};
+  const mm=function(d){const y=+d.slice(0,4),m=+d.slice(5,7)-1;return MONTHS_NOM[m]+' '+y;};
   let html=wkGlassHead(wkEdit.id?'Редактировать чаевые':'Добавить чаевые','Сохранить','wkSaveTip()')
     +'<div class="field"><label>Сумма чаевых, ₽</label><input type="number" step="0.01" min="0" class="wk-in" style="width:100%" id="et-am" value="'+(wkEdit.amount||'')+'" placeholder="0,00"></div>'
-    +'<div class="small muted" style="line-height:1.7">Выплата: <b style="color:var(--text)">'+wkDateLabel(wkEdit.payDate)+'</b><br>Чаевые добавляются к сумме на руки полностью, без НДФЛ.</div>';
+    +'<div class="field"><label>Дата чаевых</label><input type="date" class="wk-in" style="width:100%" id="et-dt" value="'+wkEdit.payDate+'" onchange="wkTipMonthCalc()"></div>'
+    +'<div class="small muted" style="line-height:1.7">Месяц учёта: <b style="color:var(--text)" id="et-mm">'+mm(wkEdit.payDate)+'</b><br>Чаевые добавляются к сумме на руки полностью, без НДФЛ, и учитываются в аналитике за выбранный месяц.</div>';
   openSheet(html);
+}
+function wkTipMonthCalc(){
+  const v=(document.getElementById('et-dt')||{}).value||'';
+  if(!/\d{4}-\d{2}-\d{2}/.test(v))return;
+  const el=document.getElementById('et-mm');
+  if(el)el.textContent=MONTHS_NOM[+v.slice(5,7)-1]+' '+v.slice(0,4);
 }
 function wkSaveTip(){
   const am=+(document.getElementById('et-am').value||0)||0;
+  const dt=(document.getElementById('et-dt')||{}).value||'';
   if(!am){toast('Укажи сумму');return;}
+  if(!/\d{4}-\d{2}-\d{2}/.test(dt)){toast('Укажи дату');return;}
   DB.tips=DB.tips||[];
-  const it={id:wkEdit.id||uid(),amount:+am.toFixed(2),payDate:wkEdit.payDate};
+  const it={id:wkEdit.id||uid(),amount:+am.toFixed(2),payDate:dt};
   const i=DB.tips.findIndex(function(x){return x.id===wkEdit.id;});
   if(i>=0)DB.tips[i]=it;else DB.tips.push(it);
-  save();closeSheets();renderWork();toast('Чаевые '+wkMoney(it.amount)+' — выплата '+wkDateLabel(it.payDate));
+  save();closeSheets();renderWork();toast('Чаевые '+wkMoney(it.amount)+' — '+wkDateLabel(it.payDate));
 }
 function wkDelTip(id){DB.tips=(DB.tips||[]).filter(function(x){return x.id!==id;});save();renderWork();wkOpenTips();}
 function wkOpenPayDates(){
