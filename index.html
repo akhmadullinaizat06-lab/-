@@ -231,8 +231,13 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 .ai-compose{flex:none;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px));transition:padding-bottom .26s cubic-bezier(.32,.72,0,1)}
 body.kb .ai-compose{padding-bottom:10px}
 body.kb .ai-down{display:none!important}
-.ai-plus,.ai-send{width:38px;height:38px;border-radius:19px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ai-plus,.ai-mic,.ai-send{width:38px;height:38px;border-radius:19px;flex:none;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ai-plus{background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:18px}
+.ai-mic{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:background .2s,transform .12s}
+.ai-mic svg{width:18px;height:18px;fill:currentColor}
+.ai-mic.rec{background:var(--red);border-color:var(--red);color:#fff;animation:aiMicP 1.3s ease-in-out infinite}
+.ai-mic:active{transform:scale(.94)}
+@keyframes aiMicP{0%,100%{opacity:1}50%{opacity:.72}}
 .ai-send{background:var(--blue);border:none;color:#fff;opacity:.4;transition:opacity .2s,transform .12s}
 .ai-send.ready{opacity:1}
 .ai-send.stop{background:var(--red)}
@@ -557,7 +562,8 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <input type="file" id="ai-file" accept="image/*" onchange="aiFileChosen(this)">
       <div class="ai-bar">
         <button class="ai-plus" onclick="aiPickFile()" aria-label="Прикрепить фото">＋</button>
-        <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси…" onkeydown="aiKey(event)" oninput="aiGrow(this);aiDraftSave();aiCommandsShow()" onpaste="aiPaste(event)"></textarea>
+        <button class="ai-mic" id="ai-mic" onclick="aiMicToggle()" aria-label="Голосовой ввод"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm7-3a7 7 0 0 1-13.6 2H3.3a9 9 0 0 0 7.7 7.94V23h2v-2.06A9 9 0 0 0 20.7 12h-1.7z"></path></svg></button>
+        <textarea class="ai-in" id="ai-input" rows="1" placeholder="Спроси или попроси…" spellcheck="false" autocomplete="off" autocorrect="off" onkeydown="aiKey(event)" oninput="aiGrow(this);aiDraftSave();aiCommandsShow()" onpaste="aiPaste(event)"></textarea>
         <button class="ai-send" id="ai-send" onclick="aiSendBtn()" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 4l-1.4 1.4L16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z"></path></svg></button>
       </div>
     </div>
@@ -617,7 +623,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><div>Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><div>Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v3.1</div>
+    <div class="ver-line">Тренировки v4.12.0</div>
   </div>
 
   <nav class="tabs">
@@ -1442,7 +1448,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.11.0';
+const APP_VERSION='4.12.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1572,6 +1578,7 @@ function aiSubmit(text,img,attempt){
   attempt=attempt||0;
   if(!attempt){
     aiCommandsHide();
+    aiFollow=true;
     aiMsgs.push({role:'user',text:text,img:img||null,ts:Date.now()});
     lastSend={text:text,img:img||null};
     aiSave();
@@ -1584,6 +1591,7 @@ function aiSubmit(text,img,attempt){
   }
   aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
   renderAssistant();
+  aiScrollToBottom(false);
   const c=srvCfg();
   const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   aiCtl=ctl;
@@ -1628,6 +1636,7 @@ function aiSubmit(text,img,attempt){
     });
 }
 function aiSend(){
+  if(aiRecOn)aiMicStop();
   const box=document.getElementById('ai-input');
   const text=(box?box.value:'').trim();
   const img=aiImg;
@@ -1652,17 +1661,29 @@ function aiDayLabel(ts){
   if(s===y.toDateString())return 'Вчера';
   return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
 }
-var aiScrollBound=false;
+var aiScrollBound=false,aiFollow=true;
 function aiScrollSync(){
   const el=document.getElementById('ai-list');if(!el)return;
   const dn=document.getElementById('ai-down');
   if(!aiScrollBound){aiScrollBound=true;el.addEventListener('scroll',aiScrollSync,{passive:true});}
-  if(dn)dn.style.display=(el.scrollHeight-el.scrollTop-el.clientHeight>140)?'flex':'none';
+  if(aiAutoScT&&Date.now()-aiAutoScT<600){if(dn)dn.style.display='none';return;}
+  const atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<160;
+  aiFollow=atBottom;
+  if(dn)dn.style.display=atBottom?'none':'flex';
 }
-function aiScrollDown(){
+var aiAutoScT=0;
+function aiAutoScroll(el,smooth){
+  if(!el)return;
+  aiAutoScT=Date.now();
+  if(el.scrollTo)el.scrollTo({top:el.scrollHeight,behavior:smooth?'smooth':'auto'});else el.scrollTop=el.scrollHeight;
+}
+function aiScrollToBottom(smooth){
   const el=document.getElementById('ai-list');if(!el)return;
-  el.scrollTo({top:el.scrollHeight,behavior:'smooth'});
+  aiFollow=true;
+  aiAutoScroll(el,smooth);
+  const dn=document.getElementById('ai-down');if(dn)dn.style.display='none';
 }
+function aiScrollDown(){aiScrollToBottom(true);}
 function aiMsgHTML(m,idx){
   const AvaSvg='<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>';
   const prev=idx>0?aiMsgs[idx-1]:null;
@@ -1708,7 +1729,7 @@ function aiCommandsShow(){
 }
 function aiCommandsHide(){
   const el=document.getElementById('ai-commands');
-  if(el){el.style.display='none';el.dataset.q='';}
+  if(el&&el.style.display!=='none'){el.style.display='none';el.dataset.q='';}
 }
 function aiCommandsRun(i){
   const x=AI_CMDS[i];if(!x)return;
@@ -1725,10 +1746,18 @@ var AI_CMDS=[
   {c:'/чтоумеешь',t:'Что ты умеешь?',h:'обзор возможностей'},
   {c:'/очистить',cmd:'clear',h:'стереть историю чата'}
 ];
-var aiCmdBound=false;
+var aiCmdBound=false,aiCompBound=false,aiComp=false;
+function aiCompBind(){
+  if(aiCompBound)return;aiCompBound=true;
+  const b=document.getElementById('ai-input');
+  if(!b||!b.addEventListener)return;
+  b.addEventListener('compositionstart',function(){aiComp=true;});
+  b.addEventListener('compositionend',function(){aiComp=false;});
+  b.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)aiComp=true;});
+}
 function renderAssistant(){
   const el=document.getElementById('ai-list');if(!el)return;
-  aiCommandsBind();
+  aiCommandsBind();aiCompBind();
   aiDraftLoad();
   const tc=document.getElementById('ai-clear');
   if(tc)tc.style.display=aiMsgs.length?'flex':'none';
@@ -1755,7 +1784,6 @@ function renderAssistant(){
     aiScrollSync();aiStatusSync();aiInputSync();
     return;
   }
-  const nearBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-60;
   const n=aiMsgs.length, prev=+el.dataset.m||0;
   if(prev>0&&n===prev+1){
     el.insertAdjacentHTML('beforeend',aiMsgHTML(aiMsgs[n-1],n-1));
@@ -1776,7 +1804,7 @@ function renderAssistant(){
     el.dataset.m=String(n);
     aiCopyBind(el);
   }
-  if(nearBottom)el.scrollTo({top:el.scrollHeight,behavior:'smooth'});
+  if(aiFollow)aiAutoScroll(el,true);
   aiScrollSync();
   aiStatusSync();aiInputSync();
   if(aiMsgs.some(function(m){return m.pending;})){
@@ -1785,6 +1813,38 @@ function renderAssistant(){
   }
 }
 function aiPickFile(){const f=document.getElementById('ai-file');if(f)f.click();}
+var aiRec=null,aiRecOn=false,aiRecBase='',aiRecFinal='';
+function aiMicStop(){
+  if(aiRec){try{aiRec.stop();}catch(e){}}
+  aiRecOn=false;
+  const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');
+}
+function aiMicToggle(){
+  if(aiRecOn){aiMicStop();return;}
+  const SR=(typeof SpeechRecognition!=='undefined')?SpeechRecognition:((typeof webkitSpeechRecognition!=='undefined')?webkitSpeechRecognition:null);
+  if(!SR){toast('Голосовой ввод не поддерживается на этом устройстве');return;}
+  try{aiRec=new SR();}catch(e){toast('Не удалось запустить микрофон');return;}
+  aiRec.lang='ru-RU';aiRec.continuous=true;aiRec.interimResults=true;
+  const box=document.getElementById('ai-input');
+  aiRecBase=box?box.value:'';aiRecFinal='';aiRecOn=true;
+  const mic=document.getElementById('ai-mic');if(mic)mic.classList.add('rec');
+  aiRec.onresult=function(ev){
+    let interim='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const t=ev.results[i][0].transcript||'';
+      if(ev.results[i].isFinal){if(aiRecFinal)aiRecFinal+=' ';aiRecFinal+=t.trim();}
+      else interim+=t;
+    }
+    const b=document.getElementById('ai-input');
+    if(b){b.value=(aiRecBase?aiRecBase+' ':'')+aiRecFinal+(interim?' '+interim:'').trim();b.value=b.value.trim();aiGrow(b);aiCommandsShow();aiDraftSave();}
+  };
+  aiRec.onerror=function(ev){
+    if(ev&&ev.error==='not-allowed')toast('Нет доступа к микрофону — разреши в настройках');
+    else if(ev&&ev.error!=='aborted'&&ev.error!=='no-speech')toast('Микрофон недоступен');
+  };
+  aiRec.onend=function(){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');};
+  try{aiRec.start();}catch(e){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');toast('Не удалось запустить микрофон');}
+}
 function aiClearImg(){
   aiImg=null;
   const pb=document.getElementById('ai-preview');if(pb)pb.style.display='none';
@@ -1826,8 +1886,21 @@ function aiPaste(e){
     }
   }catch(err){}
 }
-function aiGrow(t){if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px';aiInputSync();}
+var aiGrowRaf=false;
+function aiGrow(t){
+  if(!t)return;
+  aiInputSync();
+  if(aiGrowRaf)return;
+  aiGrowRaf=true;
+  requestAnimationFrame(function(){
+    aiGrowRaf=false;
+    if(!t.isConnected)return;
+    t.style.height='auto';
+    t.style.height=Math.min(t.scrollHeight,120)+'px';
+  });
+}
 function aiKey(e){
+  if(e.isComposing||e.keyCode===229||aiComp)return;
   if(e.key==='Escape'){aiCommandsHide();return;}
   if(e.key==='Enter'&&!e.shiftKey){
     if(aiCommandsVisible()){
@@ -2992,7 +3065,7 @@ function serverTest(){
 function syncPush(silent){
   const c=srvCheck();if(!c)return;
   const sections={
-    health:{_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,settings:DB.settings},
+    health:{_schema:DB._schema||2,exercises:DB.exercises,workouts:DB.workouts,settings:DB.settings,workCfg:DB.workCfg||null},
     work:DB.work||[],
     finance:DB.finance||[],
     content:DB.content||{_schema:1,items:[]}
@@ -3019,6 +3092,7 @@ function syncPull(silent){
           const hc=j.cells.health?JSON.parse(j.cells.health):null;
           if(hc&&Array.isArray(hc.exercises)&&Array.isArray(hc.workouts)){
             DB.exercises=hc.exercises;DB.workouts=hc.workouts;
+            if(hc.workCfg&&typeof hc.workCfg==='object')DB.workCfg=hc.workCfg;
             DB.settings=Object.assign(hc.settings||{},keep);
           }
           if(j.cells.work){const wk=JSON.parse(j.cells.work);if(Array.isArray(wk))DB.work=wk;}
@@ -3198,7 +3272,8 @@ function splashRun(){
   // фаза 2: буквы едут к A, A — навстречу в центр; в конце A остаётся в центре
   setTimeout(function(){
     const svg=document.querySelector('#splash svg');
-    const r=svg.viewBox.baseVal;
+    const r=(svg&&svg.viewBox&&svg.viewBox.baseVal)?svg.viewBox.baseVal:null;
+    if(!r)return;
     const vb={cx:r.x+r.width/2, cy:r.y+r.height/2};
     ['l-i','l-z','l-a2','l-t'].forEach(function(cls,i){
       const inner=document.querySelector('#splash .'+cls+' .spl-in');
