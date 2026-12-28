@@ -23,7 +23,9 @@ API:
   TG_CHAT     — твой Telegram ID (необязательно)
   WDB         — путь к базе (по умолчанию ./workouts.db)
   PORT        — порт (по умолчанию 8000)
-  GIGA_AUTH_KEY — ключ авторизации GigaChat (Base64 из ЛК developers.sber.ru) — ОСНОВНОЙ провайдер
+  GIGA_AUTH_KEY — ключ авторизации GigaChat (Base64 из ЛК developers.sber.ru) — запасной провайдер (AI_PROVIDER=giga)
+                  (можно не указывать: тогда ключ читается из файла /etc/workout_giga.key —
+                  просто загрузи файл на сервер)
                   (Freemium для физлиц: 365 млн токенов на 12 месяцев)
   GIGA_SCOPE    — scope доступа (по умолчанию GIGACHAT_API_PERS)
   GIGA_OAUTH_URL — адрес OAuth (по умолчанию https://ngw.devices.sberbank.ru:9443/api/v2/oauth)
@@ -31,18 +33,22 @@ API:
   GIGA_MODEL_TEXT — текстовая модель (по умолчанию GigaChat-2-Pro)
   GIGA_MODEL_V  — модель для картинок (по умолчанию GigaChat-2-Pro; Pro/Max видят изображения)
   GIGA_CA_BUNDLE — путь к сертификатам НУЦ Минцифры (опционально; без него — SSL-фолбэк)
-  AI_KEY      — ключ API z.ai (фолбэк, если GigaChat недоступен)
+  AI_KEY      — ключ API z.ai (основной провайдер)
+  AI_PROVIDER — основной провайдер: zai (по умолчанию) | giga
   AI_BASE     — базовый URL API z.ai (по умолчанию https://api.z.ai/api/paas/v4)
   AI_MODEL    — текстовая модель z.ai (по умолчанию glm-4.7-flash)
   AI_MODEL_V  — модель z.ai для картинок (по умолчанию glm-4.6v-flash)
 """
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import base64
 import datetime
 import json
 import os
 import re
 import sqlite3
+import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -57,8 +63,12 @@ AI_KEY = os.environ.get("AI_KEY", "")
 AI_BASE = os.environ.get("AI_BASE", "https://api.z.ai/api/paas/v4")
 AI_MODEL = os.environ.get("AI_MODEL", "glm-4.7-flash")
 AI_MODEL_V = os.environ.get("AI_MODEL_V", "glm-4.6v-flash")
+# Вторая бесплатная модель z.ai: при упорной перегрузке основной пробуем её
+AI_MODEL_FALLBACK = os.environ.get("AI_MODEL_FALLBACK", "glm-4.5-flash")
+# Основной провайдер: zai (по умолчанию) | giga
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "zai")
 
-# --- GigaChat (Сбер) — основной провайдер; z.ai — автоматический фолбэк ---
+# --- GigaChat (Сбер) — запасной провайдер; z.ai — основной (AI_PROVIDER=giga переключает) ---
 GIGA_AUTH_KEY = os.environ.get("GIGA_AUTH_KEY", "")
 GIGA_SCOPE = os.environ.get("GIGA_SCOPE", "GIGACHAT_API_PERS")
 GIGA_OAUTH_URL = os.environ.get("GIGA_OAUTH_URL", "https://ngw.devices.sberbank.ru:9443/api/v2/oauth")
@@ -66,6 +76,23 @@ GIGA_API_BASE = os.environ.get("GIGA_API_BASE", "https://api.giga.chat/v1")
 GIGA_MODEL_TEXT = os.environ.get("GIGA_MODEL_TEXT", "GigaChat-2-Pro")
 GIGA_MODEL_V = os.environ.get("GIGA_MODEL_V", "GigaChat-2-Pro")
 GIGA_CA = os.environ.get("GIGA_CA_BUNDLE", "")
+# Ключ можно передать файлом (по умолчанию /etc/workout_giga.key) — тогда в env его указывать не нужно:
+GIGA_KEY_FILE = os.environ.get("GIGA_KEY_FILE", "/etc/workout_giga.key")
+
+
+def giga_key():
+    """Ключ авторизации GigaChat: из env GIGA_AUTH_KEY или из файла GIGA_KEY_FILE."""
+    k = GIGA_AUTH_KEY.strip()
+    if k:
+        return k
+    try:
+        with open(GIGA_KEY_FILE, "r", encoding="utf-8") as f:
+            line = f.read().strip()
+    except Exception:
+        return ""
+    if line.startswith("GIGA_AUTH_KEY="):
+        line = line.split("=", 1)[1].strip()
+    return line
 
 SYSTEM_PROMPT = """Ты — встроенный ассистент приложения «Тренировки» на телефоне пользователя. Отвечай на русском, кратко, живо и по-дружески.
 Твоя задача — отвечать на вопросы пользователя и вносить данные в приложение. Ты знаешь актуальные данные пользователя (тренировки, работа) и факты о нём из долговременной памяти — опирайся на них, а не на догадки.
@@ -91,11 +118,13 @@ SYSTEM_PROMPT = """Ты — встроенный ассистент прилож
 - Если пользователь прислал изображение: внимательно рассмотри его (график, таблица, скриншот). Извлеки и пересчитай данные, верни нужные actions (обычно add_work с kind ops или add_salary), а в reply перечисли, что ты увидел по операциям.
 - Не выдумывай числа, которых нет на картинке, в данных или в сообщении. Если данных мало — задай уточняющий вопрос в reply и не добавляй actions.
 - Обычный разговор — просто reply без actions.
+- Если пользователь просит подсчитать зарплату по присланной картинке с пикам/операциями (или пишет «подсчёт», «посчитай зарплату»): посмотри на изображение, выпиши количество пиков каждого типа и посчитай сам по тарифам из сводки (ТАРИФЫ РАБОТЫ): оклад по часам смены + сумма всех пиков (цена пика = базовая цена х коэффициент), НДФЛ удерживается. Назови итог «на руки» и/или «начислено». В этом случае НЕ отправляй actions — расчёт не вносится в календарь. Actions (add_work/add_salary) отправляй только если пользователь явно попросил записать смену или выплату.
+- Для любых периодов («с 12 по 18 декабря», «за прошлую неделю», «за ноябрь») считай сам по полным данным в сводке — там есть записи с датами. Считай: количество смен, количество пиков (сумма значений операций), суммы денег. Отвечай кратко с расчётом, например: «12–18 декабря: смен 5, пиков 214, начислено 12 400 руб».
 ДАННЫЕ ПОЛЬЗОВАТЕЛЯ (сводка из ячеек «Здоровье», «Работа», «Финансы», обновляется при синхронизации):
 {data}
 ИЗВЕСТНЫЕ ФАКТЫ О ПОЛЬЗОВАТЕЛЕ (долговременная память ассистента):
 {memory}
-Если вопрос о тренировках — считай по «Здоровью», о сменах — по «Работе», о заработке — по «Финансам» (плюс суммы смен из «Работы», если там указаны); считай сам, если нужен период, и покажи расчёт в reply. Если данных в сводке нет — так и скажи, не придумывай.
+Если вопрос о тренировках — считай по «Здоровью», о сменах и пикам — по «Работе», о заработке — по «Финансам» плюс суммы смен из «Работы». Периоды считай сам по записям с датами и показывай расчёт в reply. Если пользователь просит расчёт зарплаты — используй тарифы из «ТАРИФЫ РАБОТЫ» (оклад, базовая цена пика, коэффициенты, НДФЛ). Если данных в сводке нет — так и скажи, не придумывай.
 remember — до 5 коротких фактов о пользователе, которые стоит запомнить надолго (график работы, цели, предпочтения, ограничения, привычки). Не добавляй в remember факты, которые уже есть в ИЗВЕСТНЫХ ФАКТАХ. Не запоминай сиюминутные события и содержимое записей — они и так в данных."""
 
 app = Flask(__name__)
@@ -138,8 +167,10 @@ def health():
     return jsonify({
         "status": "ok",
         "time": now(),
-        "ai": bool(AI_KEY or GIGA_AUTH_KEY),
-        "providers": {"gigachat": bool(GIGA_AUTH_KEY), "zai": bool(AI_KEY)},
+        "ai": bool(AI_KEY or giga_key()),
+        "primary": AI_PROVIDER,
+        "providers": {"gigachat": bool(giga_key()), "zai": bool(AI_KEY)},
+        "voice": voice_ready(),
     })
 
 
@@ -293,7 +324,7 @@ def _cell(c, user, section):
 
 
 def build_context(user):
-    """Собирает сводку данных пользователя из ячеек разделов."""
+    """Собирает сводку данных пользователя из ячеек разделов для ассистента."""
     out = []
     try:
         c = conn()
@@ -319,21 +350,35 @@ def build_context(user):
             }
         if work is None and isinstance(legacy, dict) and legacy.get("work"):
             work = legacy.get("work")
+        today = datetime.date.today()
         if isinstance(health, dict):
             st = health.get("settings") or {}
             if st:
                 out.append("Единицы: %s. Цель: %s тренировок в неделю." % (
                     st.get("unit", "кг"), st.get("goal", "-")))
+            wc = health.get("workCfg") or {}
+            if isinstance(wc, dict) and wc.get("peakBase") is not None:
+                types = wc.get("types") or []
+                tt = ", ".join("%s x%.1f" % (t.get("nm", t.get("id", "?")), float(t.get("k", 1) or 1))
+                               for t in types[:12])
+                out.append(
+                    "ТАРИФЫ РАБОТЫ: оклад за смену %s руб, длина смены %s ч, базовая цена пика %s руб "
+                    "(цена пика = базовая цена х коэффициент), НДФЛ %s%%. Типы пиков: %s. "
+                    "Оклад за день = оклад за смену / длина смены х часы смены. "
+                    "Зарплата на руки = (оклад за смену + сумма всех пиков) минус НДФЛ."
+                    % (_money(wc.get("sal", 0)), wc.get("norm", 12), _money(wc.get("peakBase", 5)),
+                       wc.get("ndfl", 13), tt))
             exs = health.get("exercises") or []
             ex_names = [str(e.get("name", "")) for e in exs if e.get("name")][:60]
             if ex_names:
                 out.append("Библиотека упражнений: " + ", ".join(ex_names) + ".")
             wos = health.get("workouts") or []
             if wos:
-                out.append("Тренировки (последние 12):")
-                for w in wos[-12:]:
+                wos = sorted(wos, key=lambda x: str(x.get("date", "")))
+                out.append("Тренировки (всего %s, последние 20):" % len(wos))
+                for w in wos[-20:]:
                     det = []
-                    for e in (w.get("exercises") or []):
+                    for e in (w.get("exercises") or [])[:8]:
                         exn = ""
                         for ee in exs:
                             if ee.get("id") == e.get("exId"):
@@ -342,7 +387,7 @@ def build_context(user):
                         if not exn:
                             exn = str(e.get("name", "") or "упражнение")
                         sets = e.get("sets") or []
-                        sd = ", ".join("%s×%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
+                        sd = ", ".join("%sx%s" % (s.get("w", 0), s.get("r", 0)) for s in sets[:6])
                         det.append("%s (%s)" % (exn, sd))
                     out.append("- %s «%s» [%s]: %s" % (
                         w.get("date", ""), w.get("name", ""),
@@ -352,35 +397,48 @@ def build_context(user):
             work = None
         if work:
             work = sorted(work, key=lambda x: str(x.get("date", "")))
-            month = datetime.date.today().strftime("%Y-%m")
-            ms = [x for x in work if str(x.get("date", "")).startswith(month)]
-            out.append("Работа — смены и операции (записей всего %s, за текущий месяц %s):" % (
-                len(work), len(ms)))
-            for x in work[-15:]:
+            cutoff = (today - datetime.timedelta(days=60)).isoformat()
+            old = [x for x in work if str(x.get("date", "")) < cutoff]
+            recent = [x for x in work if str(x.get("date", "")) >= cutoff]
+            out.append("Работа — смены и операции (записей всего %s, подробно — за последние 60 дней):" % len(work))
+            if old:
+                bym = {}
+                for x in old:
+                    m = str(x.get("date", ""))[:7]
+                    a = bym.setdefault(m, [0, 0.0, 0])
+                    a[0] += 1
+                    a[1] += float(x.get("amount", 0) or 0)
+                    a[2] += sum(int(v) for v in (x.get("ops") or {}).values())
+                for m in sorted(bym):
+                    a = bym[m]
+                    out.append("- %s: записей %s, всего %s руб, операций %s" % (m, a[0], _money(a[1]), a[2]))
+            for x in recent[-40:]:
                 ops = x.get("ops") or {}
-                opt = ", ".join("%s×%s" % (k, v) for k, v in list(ops.items())[:8])
-                out.append("- %s %s: часы=%s, сумма=%s₽%s%s" % (
+                opt = ", ".join("%s:%s" % (k, v) for k, v in list(ops.items())[:8])
+                out.append("- %s %s: часы=%s, сумма=%s руб%s%s" % (
                     x.get("date", ""), _work_kind_label(x.get("kind", "")),
                     x.get("hours", 0), _money(x.get("amount", 0)),
-                    (", операций: " + opt) if opt else "",
-                    (" — " + str(x.get("note", ""))[:120]) if x.get("note") else ""))
+                    (", операции: " + opt) if opt else "",
+                    (" — " + str(x.get("note", ""))[:100]) if x.get("note") else ""))
         if isinstance(finance, str):
             finance = None
         if finance:
             finance = sorted(finance, key=lambda x: str(x.get("date", "")))
             total = sum(float(x.get("amount", 0) or 0) for x in finance)
-            month = datetime.date.today().strftime("%Y-%m")
-            mtotal = sum(float(x.get("amount", 0) or 0) for x in finance
-                         if str(x.get("date", "")).startswith(month))
-            out.append("Зарплаты и доходы: всего %s₽, за текущий месяц %s₽, всего выплат %s." % (
-                _money(total), _money(mtotal), len(finance)))
+            out.append("Зарплаты и доходы: всего %s руб, всего выплат %s." % (_money(total), len(finance)))
+            bym = {}
+            for x in finance:
+                m = str(x.get("date", ""))[:7]
+                bym[m] = bym.get(m, 0.0) + float(x.get("amount", 0) or 0)
+            for m in sorted(bym)[-3:]:
+                out.append("- выплачено за %s: %s руб" % (m, _money(bym[m])))
             for x in finance[-10:]:
-                out.append("- %s: %s₽ (%s)" % (
+                out.append("- %s: %s руб (%s)" % (
                     x.get("date", ""), _money(x.get("amount", 0)),
                     str(x.get("note", "") or "выплата")))
     except Exception:
         pass
-    return "\n".join(out)[:6000]
+    return "\n".join(out)[:11000]
 
 
 def _acts(a):
@@ -469,7 +527,7 @@ def _giga_token():
                     GIGA_OAUTH_URL,
                     headers={
                         "RqUID": str(uuid.uuid4()),
-                        "Authorization": "Basic " + GIGA_AUTH_KEY,
+                        "Authorization": "Basic " + giga_key(),
                         "Accept": "application/json",
                     },
                     data={"scope": GIGA_SCOPE},
@@ -603,11 +661,60 @@ def giga_complete(messages, image):
     raise RuntimeError(last_err or "GigaChat не ответил")
 
 
+def zai_complete(messages, image):
+    """Запрос к z.ai. Ретрай при 429/5xx + фолбэк на вторую бесплатную модель. Для фото — vision-модель, отключённый thinking и увеличенный лимит токенов. Возвращает текст ответа."""
+    attempts = [AI_MODEL_V if image else AI_MODEL]
+    if not image and AI_MODEL_FALLBACK and AI_MODEL_FALLBACK != attempts[0]:
+        attempts.append(AI_MODEL_FALLBACK)
+    last_err = ""
+    for mdl in attempts:
+        for attempt in range(3):
+            try:
+                payload = {"model": mdl, "messages": messages, "temperature": 0.2,
+                           "max_tokens": 4096 if image else 2048}
+                if image:
+                    payload["thinking"] = {"type": "disabled"}
+                r = requests.post(
+                    AI_BASE.rstrip("/") + "/chat/completions",
+                    headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
+                    json=payload,
+                    timeout=15 if image else 45,
+                )
+            except Exception as e:
+                last_err = "нет связи (%s)" % str(e)[:100]
+                print("[ai] conn error: %s" % e, flush=True)
+                time.sleep(2)
+                continue
+            if r.status_code == 200:
+                try:
+                    msg = r.json()["choices"][0]["message"]
+                    content = str(msg.get("content") or "")
+                    if not content.strip() and msg.get("reasoning_content"):
+                        content = str(msg["reasoning_content"])[-2000:]
+                    if content.strip():
+                        return content
+                    raise RuntimeError("пустой ответ модели")
+                except RuntimeError:
+                    raise
+                except Exception:
+                    raise RuntimeError("некорректный ответ модели")
+            print("[ai] model=%s status=%s body=%s" % (mdl, r.status_code, (r.text or "")[:300]), flush=True)
+            if r.status_code in (429, 500, 502, 503, 529):
+                last_err = "перегрузка (HTTP %s)" % r.status_code
+                time.sleep(1 + attempt)
+                continue
+            last_err = "HTTP %s: %s" % (r.status_code, (r.text or "")[:150])
+            break
+        if mdl is not attempts[-1]:
+            time.sleep(1)
+    raise RuntimeError(last_err or "z.ai не ответил")
+
+
 @app.route("/api/ai", methods=["POST"])
 def ai():
     if not ok_key(request):
         return jsonify({"status": "error", "message": "Ключ неверный"}), 401
-    if not (GIGA_AUTH_KEY or AI_KEY):
+    if not (giga_key() or AI_KEY):
         return jsonify({"status": "error",
                         "message": "Нейросеть не настроена: задай GIGA_AUTH_KEY или AI_KEY в /etc/workout.env"}), 400
     d = request.get_json(silent=True) or {}
@@ -638,6 +745,7 @@ def ai():
         messages.append({"role": role, "content": t[:1500]})
         count += 1
     if image:
+        print("[ai] image=%dKB text=%r" % (len(image) // 1024, text[:80]), flush=True)
         parts = [{"type": "image_url", "image_url": {"url": image}}]
         if text:
             parts.append({"type": "text", "text": text})
@@ -645,43 +753,126 @@ def ai():
     else:
         messages.append({"role": "user", "content": text[:4000]})
 
-    # 1) GigaChat — основной провайдер
-    giga_err = ""
-    if GIGA_AUTH_KEY:
+    # Провайдеры: основной — по AI_PROVIDER (zai по умолчанию), второй — автоматический фолбэк
+    primary = AI_PROVIDER if AI_PROVIDER in ("zai", "giga") else "zai"
+    order = []
+    if primary == "giga":
+        if giga_key():
+            order.append(("gigachat", lambda: giga_complete(messages, image)))
+        if AI_KEY:
+            order.append(("z.ai", lambda: zai_complete(messages, image)))
+    else:
+        if AI_KEY:
+            order.append(("z.ai", lambda: zai_complete(messages, image)))
+        if giga_key():
+            order.append(("gigachat", lambda: giga_complete(messages, image)))
+    if not order:
+        return jsonify({"status": "error",
+                        "message": "Нейросеть не настроена: задай GIGA_AUTH_KEY или AI_KEY в /etc/workout.env"}), 400
+    errs = []
+    for pname, fn in order:
         try:
-            content = giga_complete(messages, image)
+            content = fn()
             reply, actions, remember = parse_ai(content)
             save_facts(user, remember)
-            return jsonify({"status": "ok", "reply": reply, "actions": actions, "provider": "gigachat"})
+            return jsonify({"status": "ok", "reply": reply, "actions": actions, "provider": pname})
         except Exception as e:
-            giga_err = "GigaChat не ответил (%s). " % str(e)[:150]
-    # 2) z.ai — автоматический фолбэк
-    if not AI_KEY:
-        if giga_err:
-            return jsonify({"status": "error",
-                            "message": giga_err + "Фолбэк z.ai недоступен: задай AI_KEY в /etc/workout.env"}), 502
-        return jsonify({"status": "error", "message": "AI_KEY не задан в /etc/workout.env"}), 400
+            errs.append("%s: %s" % (pname, str(e)[:120]))
+            print("[ai] %s failed: %s" % (pname, str(e)[:150]), flush=True)
+    msg = "; ".join(errs) or "Нейросеть недоступна"
+    if image:
+        msg = "Не удалось обработать фото (%s). Попробуй ещё раз или напиши цифры текстом." % msg[:80]
+    return jsonify({"status": "error", "message": msg}), 502
+
+
+# ==================== ГОЛОСОВОЙ ВВОД (распознавание на сервере, Vosk) ====================
+VOSK_MODEL = os.environ.get("VOSK_MODEL", "/opt/workout-server/vosk-model-small-ru-0.22")
+_vosk_model = None
+
+
+def voice_ready():
+    """True, если установлен пакет vosk и скачана модель."""
     try:
-        r = requests.post(
-            AI_BASE.rstrip("/") + "/chat/completions",
-            headers={"Authorization": "Bearer " + AI_KEY, "Content-Type": "application/json"},
-            json={"model": AI_MODEL_V if image else AI_MODEL, "messages": messages,
-                  "temperature": 0.2, "max_tokens": 2048},
-            timeout=90,
-        )
-    except Exception as e:
-        return jsonify({"status": "error",
-                        "message": giga_err + "Нет связи с нейросетью: %s" % e}), 502
-    if r.status_code != 200:
-        return jsonify({"status": "error",
-                        "message": giga_err + "Нейросеть ответила ошибкой %s" % r.status_code}), 502
-    try:
-        content = r.json()["choices"][0]["message"]["content"]
+        import vosk  # noqa
+        return os.path.isdir(VOSK_MODEL)
     except Exception:
-        return jsonify({"status": "error", "message": giga_err + "Некорректный ответ нейросети"}), 502
-    reply, actions, remember = parse_ai(content)
-    save_facts(user, remember)
-    return jsonify({"status": "ok", "reply": reply, "actions": actions, "provider": "z.ai"})
+        return False
+
+
+def _get_vosk_model():
+    global _vosk_model
+    if _vosk_model is not None:
+        return _vosk_model
+    from vosk import Model
+    _vosk_model = Model(VOSK_MODEL)
+    return _vosk_model
+
+
+@app.route("/api/voice", methods=["POST"])
+def voice():
+    if not ok_key(request):
+        return jsonify({"status": "error", "message": "Ключ неверный"}), 401
+    d = request.get_json(silent=True) or {}
+    audio = str(d.get("audio", "") or "")
+    m = re.match(r"data:([\w/+.-]+);base64,(.+)", audio, re.S)
+    if not m:
+        return jsonify({"status": "error", "message": "audio обязателен"}), 400
+    mime, b64 = m.group(1), m.group(2)
+    try:
+        raw = base64.b64decode(b64)
+    except Exception:
+        return jsonify({"status": "error", "message": "Не удалось прочитать запись"}), 400
+    if len(raw) < 500:
+        return jsonify({"status": "error", "message": "Слишком короткая запись"}), 400
+    if len(raw) > 12 * 1024 * 1024:
+        return jsonify({"status": "error", "message": "Запись слишком длинная"}), 400
+    if not voice_ready():
+        return jsonify({"status": "error",
+                        "message": "Распознавание речи не установлено на сервере. Установи Vosk по инструкции"}), 501
+    ext = "m4a" if ("mp4" in mime or "aac" in mime) else "webm"
+    tmp_in = tempfile.NamedTemporaryFile(suffix="." + ext, delete=False)
+    tmp_out = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    try:
+        tmp_in.write(raw)
+        tmp_in.close()
+        tmp_out.close()
+        try:
+            r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp_in.name,
+                                "-ar", "16000", "-ac", "1", "-f", "wav", tmp_out.name],
+                               capture_output=True, timeout=25)
+            if r.returncode != 0:
+                raise RuntimeError("ffmpeg: " + (r.stderr or b"").decode("utf-8", "ignore")[:200])
+        except FileNotFoundError:
+            return jsonify({"status": "error", "message": "ffmpeg не установлен на сервере"}), 501
+        from vosk import KaldiRecognizer
+        rec = KaldiRecognizer(_get_vosk_model(), 16000)
+        rec.SetWords(False)
+        out = []
+        with open(tmp_out.name, "rb") as f:
+            while True:
+                chunk = f.read(4000)
+                if not chunk:
+                    break
+                if rec.AcceptWaveform(chunk):
+                    try:
+                        out.append(json.loads(rec.Result()).get("text", ""))
+                    except Exception:
+                        pass
+        try:
+            out.append(json.loads(rec.FinalResult()).get("text", ""))
+        except Exception:
+            pass
+        text = " ".join(x.strip() for x in out if x and x.strip())
+        return jsonify({"status": "ok", "text": text})
+    except Exception as e:
+        print("[voice] error: %s" % str(e)[:200], flush=True)
+        return jsonify({"status": "error", "message": "Не удалось распознать запись"}), 500
+    finally:
+        for p in (tmp_in.name, tmp_out.name):
+            try:
+                os.unlink(p)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":
