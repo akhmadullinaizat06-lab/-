@@ -623,7 +623,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><div>Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><div>Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.12.0</div>
+    <div class="ver-line">Тренировки v4.13.0</div>
   </div>
 
   <nav class="tabs">
@@ -1448,7 +1448,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.12.0';
+const APP_VERSION='4.13.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1610,7 +1610,7 @@ function aiSubmit(text,img,attempt){
       if(j.status!=='ok'){
         if(attempt<1&&!/Ключ/i.test(j.message||'')){retry();return;}
         const em=j.message||'';
-        const soft=/ключ/i.test(em)?'Сервер не принял ключ доступа — проверь его в Настройках.':'Ассистент не смог ответить. Попробуй ещё раз.';
+        const soft=/ключ/i.test(em)?'Сервер не принял ключ доступа — проверь его в Настройках.':'Ассистент не смог ответить'+(em?' ('+String(em).slice(0,90)+')':'. ')+' Попробуй ещё раз.';
         aiMsgs.push({role:'ai',text:soft,err:true,ts:Date.now()});aiSave();renderAssistant();return;
       }
       const parts=aiDoActions(j.actions||[]);
@@ -1746,7 +1746,21 @@ var AI_CMDS=[
   {c:'/чтоумеешь',t:'Что ты умеешь?',h:'обзор возможностей'},
   {c:'/очистить',cmd:'clear',h:'стереть историю чата'}
 ];
-var aiCmdBound=false,aiCompBound=false,aiComp=false;
+var aiCmdBound=false,aiCompBound=false,aiComp=false,aiUiBound=false;
+function aiKbSync(){
+  const el=document.getElementById('ai-list');
+  if(!el||!aiFollow)return;
+  aiAutoScroll(el,false);
+}
+function aiUiBind(){
+  if(aiUiBound)return;aiUiBound=true;
+  const b=document.getElementById('ai-input');
+  if(b&&b.addEventListener)b.addEventListener('focus',aiKbSync);
+  try{
+    if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener('resize',aiKbSync);
+  }catch(e){}
+  window.addEventListener('resize',aiKbSync);
+}
 function aiCompBind(){
   if(aiCompBound)return;aiCompBound=true;
   const b=document.getElementById('ai-input');
@@ -1757,7 +1771,7 @@ function aiCompBind(){
 }
 function renderAssistant(){
   const el=document.getElementById('ai-list');if(!el)return;
-  aiCommandsBind();aiCompBind();
+  aiCommandsBind();aiCompBind();aiUiBind();
   aiDraftLoad();
   const tc=document.getElementById('ai-clear');
   if(tc)tc.style.display=aiMsgs.length?'flex':'none';
@@ -1819,10 +1833,12 @@ function aiMicStop(){
   aiRecOn=false;
   const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');
 }
-function aiMicToggle(){
-  if(aiRecOn){aiMicStop();return;}
+function aiMicDenyToast(){
+  toast('Микрофон заблокирован: значок замка в адресной строке → Разрешения → Микрофон → Разрешить, затем обнови страницу');
+}
+function aiMicTryStart(){
   const SR=(typeof SpeechRecognition!=='undefined')?SpeechRecognition:((typeof webkitSpeechRecognition!=='undefined')?webkitSpeechRecognition:null);
-  if(!SR){toast('Голосовой ввод не поддерживается на этом устройстве');return;}
+  if(!SR){toast('Голосовой ввод не поддерживается — открой сайт в Chrome или Яндекс Браузере');return;}
   try{aiRec=new SR();}catch(e){toast('Не удалось запустить микрофон');return;}
   aiRec.lang='ru-RU';aiRec.continuous=true;aiRec.interimResults=true;
   const box=document.getElementById('ai-input');
@@ -1839,11 +1855,35 @@ function aiMicToggle(){
     if(b){b.value=(aiRecBase?aiRecBase+' ':'')+aiRecFinal+(interim?' '+interim:'').trim();b.value=b.value.trim();aiGrow(b);aiCommandsShow();aiDraftSave();}
   };
   aiRec.onerror=function(ev){
-    if(ev&&ev.error==='not-allowed')toast('Нет доступа к микрофону — разреши в настройках');
+    if(ev&&ev.error==='not-allowed')aiMicDenyToast();
+    else if(ev&&(ev.error==='service-not-allowed'))toast('Браузер не даёт микрофон: открой сайт обычной вкладкой в Chrome');
+    else if(ev&&ev.error==='network')toast('Распознавание недоступно — проверь сеть');
     else if(ev&&ev.error!=='aborted'&&ev.error!=='no-speech')toast('Микрофон недоступен');
   };
   aiRec.onend=function(){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');};
   try{aiRec.start();}catch(e){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');toast('Не удалось запустить микрофон');}
+}
+function aiMicBegin(){
+  let q=null;
+  try{
+    if(navigator.permissions&&navigator.permissions.query)q=navigator.permissions.query({name:'microphone'});
+  }catch(e){}
+  if(q&&typeof q.then==='function'){
+    q.then(function(p){
+      if(p&&p.state==='denied'){aiMicDenyToast();return;}
+      if(p&&p.state==='granted'){aiMicTryStart();return;}
+      if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+        navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+          try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+          aiMicTryStart();
+        }).catch(function(){aiMicDenyToast();});
+      }else aiMicTryStart();
+    }).catch(function(){aiMicTryStart();});
+  }else aiMicTryStart();
+}
+function aiMicToggle(){
+  if(aiRecOn){aiMicStop();return;}
+  aiMicBegin();
 }
 function aiClearImg(){
   aiImg=null;
@@ -1897,6 +1937,7 @@ function aiGrow(t){
     if(!t.isConnected)return;
     t.style.height='auto';
     t.style.height=Math.min(t.scrollHeight,120)+'px';
+    if(aiFollow){const l=document.getElementById('ai-list');if(l&&l.scrollTo)aiAutoScroll(l,false);}
   });
 }
 function aiKey(e){
