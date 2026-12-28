@@ -11,6 +11,7 @@
   --text:#FFFFFF; --muted:#8E8E93; --line:#38383A;
   --card-top:#202024; --card-line:rgba(255,255,255,.055); --shadow:0 10px 28px rgba(0,0,0,.28);
   --topbg:rgba(0,0,0,.72); --glass-top:rgba(48,48,52,.52); --glass-bot:rgba(30,30,34,.36); --glass-line:rgba(255,255,255,.14);
+  --pill-bg:rgba(255,255,255,.06); --pill-line:rgba(255,255,255,.13);
   --pagebg:#111; --appborder:#1a1a1a; --danger:#FF453A;
   --blue:#0A84FF; --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --purple:#BF5AF2; --teal:#64D2FF;
   --r-lg:20px; --r-md:14px;
@@ -25,10 +26,11 @@ html[data-theme="light"]{
   --text:#0B0B0F; --muted:#6D6D76; --line:#E3E3E8;
   --card-top:#FFFFFF; --card-line:rgba(0,0,0,.05); --shadow:0 10px 26px rgba(60,60,67,.14);
   --topbg:rgba(242,242,247,.75); --glass-top:rgba(255,255,255,.6); --glass-bot:rgba(255,255,255,.4); --glass-line:rgba(0,0,0,.07);
+  --pill-bg:rgba(255,255,255,.55); --pill-line:rgba(0,0,0,.07);
   --pagebg:#C9C9CF; --appborder:#c8c8ce; --danger:#D70015;
 }
 @media(min-width:520px){ .app{border-left:1px solid var(--appborder); border-right:1px solid var(--appborder)} }
-.topbar{position:sticky; top:0; z-index:20; padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px; background:var(--glass-top); backdrop-filter:blur(1px) saturate(140%); -webkit-backdrop-filter:blur(1px) saturate(140%); border-bottom:.5px solid var(--glass-line)}
+.topbar{position:sticky; top:6px; z-index:20; margin:calc(env(safe-area-inset-top,0px) + 10px) 12px 4px; padding:12px 16px 10px; background:var(--pill-bg); backdrop-filter:blur(1px) saturate(140%); -webkit-backdrop-filter:blur(1px) saturate(140%); border:.5px solid var(--pill-line); border-radius:26px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .topbar h1{margin:0; font-size:32px; font-weight:800; letter-spacing:-.5px}
 .topbar .sub{color:var(--muted); font-size:14px; margin-top:2px}
 .topbar + .card{margin-top:12px}
@@ -168,7 +170,7 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 /* === Assistant v2 === */
 #view-assistant{flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden;background:var(--bg)}
 .screen.active#view-assistant{display:flex}
-.ai-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;background:var(--glass-top);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border-bottom:.5px solid var(--glass-line)}
+.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .ai-ava svg{width:26px;height:26px;fill:none}
 .ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 108px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
@@ -562,7 +564,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.15.0</div>
+    <div class="ver-line">Тренировки v4.16.0</div>
   </div>
 
   <nav class="tabs">
@@ -800,6 +802,7 @@ function showView(v,dir){
   if(v==='assistant')renderAssistant();
   else if(SECTIONS[v]&&SECTIONS[v].render){try{SECTIONS[v].render();}catch(e){try{console.error('render',v,e);}catch(e2){}}}
 }
+window.addEventListener('unhandledrejection',function(e){try{console.error('unhandled',e&&e.reason);}catch(e2){}});
 let toastTimer=null;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
 function openSheet(html){const b=document.getElementById('backdrop'),s=document.getElementById('sheet');s.innerHTML='<div class="grab"></div>'+html;b.classList.add('show');s.classList.add('show');document.body.style.overflow='hidden';}
@@ -1402,7 +1405,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.15.0';
+const APP_VERSION='4.16.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1467,11 +1470,18 @@ function aiTime(ts){
   if(d.toDateString()===now.toDateString())return hm;
   return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+' '+hm;
 }
+let aiSyncState='';
 function aiInputSync(){
   const sb=document.getElementById('ai-send');
   if(!sb)return;
   const box=document.getElementById('ai-input');
-  if(aiMsgs.some(function(m){return m.pending;})){
+  const pending=aiMsgs.some(function(m){return m.pending;});
+  const ready=!!((box&&box.value.trim())||aiImg);
+  const st=(pending?'1':'0')+(ready?'1':'0');
+  if(st===aiSyncState)return;
+  if(aiComp){aiSyncState=st;setTimeout(function(){aiSyncState='';aiInputSync();},80);return;}
+  aiSyncState=st;
+  if(pending){
     sb.classList.add('stop');sb.classList.add('ready');
     sb.innerHTML='<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>';
     sb.setAttribute('aria-label','Остановить');
@@ -1480,7 +1490,7 @@ function aiInputSync(){
   sb.classList.remove('stop');
   sb.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4l-1.4 1.4L16.2 11H4v2h12.2l-5.6 5.6L12 20l8-8z"></path></svg>';
   sb.setAttribute('aria-label','Отправить');
-  sb.classList.toggle('ready',!!((box&&box.value.trim())||aiImg));
+  sb.classList.toggle('ready',ready);
 }
 function aiStatusSync(){
   const st=document.getElementById('ai-status');
@@ -3240,16 +3250,27 @@ load();
 function syncSettingsUI(){}
 syncSettingsUI();
 applyTheme();
-renderAll();
-try{startSync();}catch(e){}
 try{savedChild=JSON.parse(localStorage.getItem('workoutTracker.child')||'{}')||{};}catch(e){}
 var _sv=null;try{_sv=localStorage.getItem('workoutTracker.view');}catch(e){}
 var _vInit=null;
 if(_sv){if(NAV[_sv])_vInit=_sv;else if(PARENT_OF[_sv]&&_sv!=='exercises')_vInit=PARENT_OF[_sv];}
 if(_vInit&&_sv&&PARENT_OF[_sv])savedChild[_vInit]=_sv;
-showView(_vInit||'health');
-/* Dock: apple-buttons spring + touch light */
-document.querySelectorAll('.tab').forEach(setupTab);
+var _initDone=false;
+function initApp(){
+  if(_initDone)return;_initDone=true;
+  try{renderAll();}catch(e){}
+  try{startSync();}catch(e){}
+  showView(_vInit||'health');
+  document.querySelectorAll('.tab').forEach(setupTab);
+}
+try{window.__initApp=initApp;}catch(e){}
+(function(){
+  const sp=document.getElementById('splash');
+  if(sp){
+    try{sp.addEventListener('pointerdown',function(){setTimeout(initApp,80);},{once:true});}catch(e){}
+    setTimeout(initApp,1480);
+  } else initApp();
+})();
 function setupTab(t){
   t._s=0;t._v=0;t._to=0;t._raf=0;t._off={x:0,y:0};
   function loop(){
