@@ -31,7 +31,9 @@ html[data-theme="light"]{
 .topbar{position:sticky; top:0; z-index:20; padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px; background:var(--topbg); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%); border-bottom:.5px solid var(--line)}
 .topbar h1{margin:0; font-size:32px; font-weight:800; letter-spacing:-.5px}
 .topbar .sub{color:var(--muted); font-size:14px; margin-top:2px}
-.topbar .gear{position:absolute; right:14px; top:calc(env(safe-area-inset-top,0px) + 14px); width:38px; height:38px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; border:none; cursor:pointer}
+.topbar .gear{position:absolute; right:14px; top:calc(env(safe-area-inset-top,0px) + 12px); height:40px; min-width:46px; padding:0 13px; border-radius:20px; background:rgba(255,255,255,.09); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%); border:1px solid rgba(255,255,255,.15); box-shadow:0 6px 18px rgba(0,0,0,.14), inset 0 .5px rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; color:var(--text); cursor:pointer; transition:transform .15s ease, background .2s ease}
+.gear:active{transform:scale(.92); background:rgba(255,255,255,.17)}
+[data-theme="light"] .gear{background:rgba(255,255,255,.55); border-color:rgba(0,0,0,.08); box-shadow:0 4px 14px rgba(0,0,0,.06), inset 0 .5px rgba(255,255,255,.8)}
 .screen{padding:16px 16px calc(132px + env(safe-area-inset-bottom,0px)); display:none}
 .screen.active{display:block; animation:viewIn .22s ease}
 @keyframes viewIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
@@ -46,7 +48,10 @@ html[data-theme="light"]{
 .ios-row.tappable{cursor:pointer}
 .ios-row:active{background:var(--surface2)}
 .ios-row .chev{color:var(--muted); font-size:18px; font-weight:400}
-.ios-row.danger>div:first-child{color:var(--danger)}
+.ios-row.danger .grow{color:var(--danger)}
+.row-ico{width:22px; height:22px; flex:0 0 22px; color:var(--muted)}
+.row-ico svg{display:block; width:22px; height:22px}
+.ios-row .grow{flex:1; min-width:0}
 .stepper{display:flex; align-items:center; gap:14px}
 .stepper button{width:30px; height:30px; border-radius:50%; border:none; background:var(--surface3); color:var(--text); font-size:17px; font-weight:700; cursor:pointer; padding:0; line-height:1}
 .stepper b{min-width:22px; text-align:center; font-size:16px}
@@ -467,50 +472,6 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
   </svg>
 </div>
 <div class="app">
-  <div class="screen" id="view-home">
-    <div class="topbar">
-      <h1 id="home-greet"></h1>
-      <div class="sub" id="home-date"></div>
-      <button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button>
-    </div>
-    <div class="card">
-      <div class="rings">
-        <div class="ringwrap" id="ring-activity"></div>
-        <div class="grow" id="home-quick"></div>
-      </div>
-      <div class="stat3" id="home-stats"></div>
-    </div>
-    <button class="btn btn-primary btn-block" style="border-radius:16px; padding:16px" onclick="startQuickWorkout()">▶ Начать тренировку</button>
-    <div class="section-title">Неделя</div>
-    <div class="card" id="home-week"></div>
-    <div class="section-title" id="home-next-title">Следующая тренировка</div>
-    <div class="card" id="home-next" style="display:none"></div>
-  </div>
-
-  <div class="screen" id="view-calendar">
-    <div class="topbar"><h1>Календарь</h1><div class="sub">Прошедшие и запланированные тренировки</div></div>
-    <div class="card">
-      <div class="cal-head">
-        <button class="iconbtn" onclick="calShift(-1)">‹</button>
-        <b id="cal-title"></b>
-        <button class="iconbtn" onclick="calShift(1)">›</button>
-      </div>
-      <div class="cal-grid" id="cal-grid"></div>
-    </div>
-    <div class="section-title" id="cal-day-title"></div>
-    <div class="card" id="cal-day-panel"></div>
-  </div>
-
-  <div class="screen" id="view-journal">
-    <div class="topbar"><h1>Тренировки</h1><div class="sub">План и хронология</div></div>
-    <div class="seg">
-      <button id="seg-planned" class="on" onclick="setJournalTab('planned')">Запланированные</button>
-      <button id="seg-done" onclick="setJournalTab('done')">История</button>
-    </div>
-    <div id="journal-list"></div>
-    <button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openWorkoutEditor()">＋ Новая тренировка</button>
-  </div>
-
   <div class="screen" id="view-exercises">
     <div class="topbar"><h1>Упражнения</h1><div class="sub">Библиотека по группам мышц</div></div>
     <input class="input" id="ex-search" placeholder="Поиск упражнения" oninput="exSearchDeb()">
@@ -520,6 +481,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
   </div>
 
   <div class="screen" id="view-work">
+    <div class="topbar"><h1>Работа</h1><div class="sub">Смены, пики и доход</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.49.49 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button></div>
     <div class="card" id="wk-cal-card">
       <div class="cal-head"><button class="wk-nav" onclick="wkNav(-1)" aria-label="Предыдущий месяц">‹</button><b id="wk-title" onclick="wkToday()" style="cursor:pointer"></b><button class="wk-nav" onclick="wkNav(1)" aria-label="Следующий месяц">›</button><button class="wk-add" id="wk-add" onclick="wkPlanToggle()" aria-label="Планирование смен">+</button></div>
       <div class="cal-grid" id="wk-grid"></div>
@@ -530,17 +492,17 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
   </div>
 
   <div class="screen" id="view-finance">
-    <div class="topbar"><h1>Финансы</h1><div class="sub">Доходы и выплаты</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
+    <div class="topbar"><h1>Финансы</h1><div class="sub">Доходы и выплаты</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
     <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"></path></svg></div><h2>Финансы</h2><p class="small muted">Здесь появятся доходы и выплаты — ассистент уже записывает их в свою ячейку.</p><div class="small muted soon-note">Раздел будет настроен в следующей итерации</div></div>
   </div>
 
     <div class="screen" id="view-health">
-    <div class="topbar"><h1>Здоровье</h1><div class="sub">Тренировки и показатели</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
+    <div class="topbar"><h1>Здоровье</h1><div class="sub">Тренировки и показатели</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
     <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></div><h2>Здоровье</h2><p class="small muted">Здесь появятся тренировки и показатели — данные уже живут в своей ячейке.</p><div class="small muted soon-note">Раздел будет настроен в следующей итерации</div></div>
   </div>
 
   <div class="screen" id="view-content">
-    <div class="topbar"><h1>Контент</h1><div class="sub">Библиотека и материалы</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8E8E93"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
+    <div class="topbar"><h1>Контент</h1><div class="sub">Библиотека и материалы</div><button class="gear" onclick="showView('settings')" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm9 3.5a9 9 0 0 0-.12-1.4l2-1.6-2-3.4-2.4 1a9 9 0 0 0-2.4-1.4L15.6 2h-3.9l-.5 2.7a9 9 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A9 9 0 0 0 6 12c0 .48.04.95.12 1.4l-2 1.6 2 3.4 2.4-1c.72.58 1.53 1.05 2.4 1.4l.5 2.7h3.9l.48-2.7a9 9 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.08-.45.12-.92.12-1.4z"></path></svg></button></div>
     <div class="soon"><div class="soon-ico"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"></path></svg></div><h2>Контент</h2><p class="small muted">Здесь появится библиотека упражнений и материалы.</p><div class="small muted soon-note">Раздел будет настроен в следующей итерации</div></div>
   </div>
 
@@ -569,61 +531,37 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
     </div>
   </div>
 
-    <div class="screen" id="view-analytics">
-    <div class="topbar"><h1>Аналитика</h1><div class="sub">Здоровье и прогресс</div></div>
-    <div class="seg an-seg" id="an-period">
-      <button data-k="7" onclick="anSetPeriod('7')">Неделя</button>
-      <button data-k="30" onclick="anSetPeriod('30')">Месяц</button>
-      <button data-k="90" onclick="anSetPeriod('90')">3 месяца</button>
-    </div>
-    <div class="card an-card" style="--i:0"><h2>Итоги периода</h2><div id="an-summary"></div></div>
-    <div class="card an-card" style="--i:1"><h2>Объём по неделям</h2><div id="an-volume"></div><div id="an-volume-info" class="small muted" style="margin-top:6px;min-height:16px"></div><div class="small muted" style="margin-top:4px">Объём = вес × повторения</div></div>
-    <div class="card an-card" style="--i:2"><h2>Группы мышц</h2><div id="an-muscle"></div></div>
-    <div class="card an-card" style="--i:3"><h2>Прогресс веса</h2><select class="input" id="an-ex-select" onchange="anExPick(this.value)"></select><div id="an-progress" style="margin-top:12px"></div><div id="an-progress-meta"></div></div>
-    <div class="card an-card" style="--i:4"><h2>Топ упражнений</h2><div id="an-top"></div><div id="an-top-more" style="margin-top:6px"></div></div>
-    <div class="card an-card" style="--i:5"><h2>Рекорды</h2><div id="an-pr"></div></div>
-    <div class="card an-card" style="--i:6"><h2>Серия</h2><div id="an-streak"></div></div>
-    <div class="card an-card" style="--i:7"><h2>Калькулятор 1ПМ</h2>
-      <div class="row"><input type="number" class="input" id="pm-w" placeholder="Вес" inputmode="decimal" oninput="calcRM()"><span class="muted">×</span><input type="number" class="input" id="pm-r" placeholder="Повт." inputmode="numeric" oninput="calcRM()"><div style="flex:none;text-align:center;min-width:70px"><div class="big" id="pm-out">—</div><div class="small muted">кг, 1ПМ</div></div></div>
-      <div class="an-rm-grid" id="an-rm-table"></div>
-      <div class="small muted" style="margin-top:8px">Формула Эпли: вес × (1 + повторы ÷ 30)</div>
-    </div>
-  </div>
-
-  <div class="screen" id="view-settings">
-    <div class="topbar"><h1>Настройки</h1><div class="sub">Оформление и данные</div><label class="theme-switch" title="Светлая тема"><input type="checkbox" id="theme-toggle" onchange="toggleTheme(this.checked)"><span class="tk"></span></label></div>
-    <div class="sec-label">Тренировки</div>
-    <div class="ios-group">
-      <div class="ios-row"><div>Цель тренировок в неделю</div><div class="stepper"><button onclick="goalStep(-1)" aria-label="Меньше">−</button><b id="set-goal-val">3</b><button onclick="goalStep(1)" aria-label="Больше">+</button></div></div>
-      <div class="ios-row"><div>Единицы веса</div><div class="seg mini"><button id="unit-kg" onclick="setUnit('кг')" class="on">кг</button><button id="unit-lb" onclick="setUnit('фунт')">фунт</button></div></div>
-    </div>
+    <div class="screen" id="view-settings">
+    <div class="topbar"><h1>Настройки</h1><div class="sub">Оформление и данные</div><button class="gear" id="theme-btn" onclick="toggleThemeFlip()" aria-label="Сменить тему"><svg id="theme-btn-ico" width="18" height="18" viewBox="0 0 24 24"></svg></button></div>
     <div class="sec-label">Данные</div>
     <div class="ios-group">
-      <div class="ios-row tappable" onclick="exportData()"><div>Экспорт резервной копии</div><span class="chev">›</span></div>
-      <div class="ios-row tappable" onclick="document.getElementById('import-file').click()"><div>Импорт из файла</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="exportData()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg><div class="grow">Экспорт резервной копии</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="document.getElementById('import-file').click()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3m0 11 4-4m-4 4-4-4M5 20h14"/></svg><div class="grow">Импорт из файла</div><span class="chev">›</span></div>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
-      <div class="ios-row tappable" onclick="seedDemo(true)"><div>Загрузить демо-данные</div><span class="chev">›</span></div>
-      <div class="ios-row tappable" onclick="openInstallHint()"><div>Добавить на главный экран</div><span class="chev">›</span></div>
-      <div class="ios-row tappable danger" onclick="wipeAll()"><div>Стереть все данные</div><span class="chev">›</span></div>
+      <div class="ios-row tappable danger" onclick="wipeAll()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7m-9.5 0 1 12.5h11L18 7M10 11v5.5m4-5.5v5.5"/></svg><div class="grow">Стереть все данные</div><span class="chev">›</span></div>
+    </div>
+    <div class="sec-label">Ассистент</div>
+    <div class="ios-group">
+      <div class="ios-row tappable" onclick="aiClearHistory()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M9.2 9.2l5.6 5.6m0-5.6-5.6 5.6"/></svg><div class="grow">Очистить историю чата</div><span class="chev">›</span></div>
     </div>
     <div class="sec-label">Приложение</div>
     <div class="ios-group">
-      <div class="ios-row tappable" id="row-install" style="display:none" onclick="doInstall()"><div>Установить приложение</div><span class="chev">›</span></div>
-      <div class="ios-row tappable" onclick="checkUpdates()"><div>Проверить обновления</div><span class="chev" id="upd-state">›</span></div>
+      <div class="ios-row tappable" id="row-install" style="display:none" onclick="doInstall()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 3.5-3.5M12 13 8.5 9.5M5 17.5h14v3H5z"/></svg><div class="grow">Установить приложение</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="checkUpdates()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Проверить обновления</div><span class="chev" id="upd-state">›</span></div>
     </div>
     <div class="sec-label">Сервер</div>
     <div class="ios-group">
-      <div class="ios-row"><div>Адрес</div><input id="srv-url" class="ios-input" placeholder="https://akhmad-workout.duckdns.org" onchange="saveServerCfg()"></div>
-      <div class="ios-row"><div>Имя</div><input id="srv-user" class="ios-input" placeholder="например, akhmad" onchange="saveServerCfg()"></div>
-      <div class="ios-row"><div>Секрет</div><input id="srv-sec" class="ios-input" type="password" placeholder="ключ доступа" onchange="saveServerCfg()"></div>
+      <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></svg><div class="grow">Адрес</div><input id="srv-url" class="ios-input" placeholder="https://akhmad-workout.duckdns.org" onchange="saveServerCfg()"></div>
+      <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg><div class="grow">Имя</div><input id="srv-user" class="ios-input" placeholder="например, akhmad" onchange="saveServerCfg()"></div>
+      <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg><div class="grow">Секрет</div><input id="srv-sec" class="ios-input" type="password" placeholder="ключ доступа" onchange="saveServerCfg()"></div>
     </div>
     <div class="ios-group">
-      <div class="ios-row tappable" onclick="serverTest()"><div>Проверить связь</div><span class="chev" id="srv-state">›</span></div>
-      <div class="ios-row tappable" onclick="syncPush(false)"><div>Отправить на сервер</div><span class="chev">›</span></div>
-      <div class="ios-row tappable" onclick="syncPull(false)"><div>Забрать с сервера</div><span class="chev">›</span></div>
-      <div class="ios-row"><div>Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
+      <div class="ios-row tappable" onclick="serverTest()"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><div class="grow">Проверить связь</div><span class="chev" id="srv-state">›</span></div>
+      <div class="ios-row tappable" onclick="syncPush(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 21v-7m0 0 3 3m-3-3-3 3"/></svg><div class="grow">Отправить на сервер</div><span class="chev">›</span></div>
+      <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
+      <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.13.0</div>
+    <div class="ver-line">Тренировки v4.14.0</div>
   </div>
 
   <nav class="tabs">
@@ -735,7 +673,7 @@ function seedDemo(announce){
 }
 
 /* ==================== НАВИГАЦИЯ / МОДАЛКИ ==================== */
-const NAV={work:['work'],health:['home','calendar','journal','analytics'],assistant:['assistant'],content:['content'],finance:['finance']};
+const NAV={work:['work'],health:['health'],assistant:['assistant'],content:['content'],finance:['finance']};
 /* РЕЕСТР РАЗДЕЛОВ — единое место, описывающее разделы экосистемы.
    Новый раздел добавляется так: (1) экран в HTML с id="view-<имя>",
    (2) запись здесь с render() и actions, (3) syncPush/syncPull и серверный SECTION_CATALOG —
@@ -805,8 +743,8 @@ function aiActionSpec(type){
   for(const k in SECTIONS){const s=SECTIONS[k];if(s.actions&&s.actions[type])return s;}
   return null;
 }
-const CHILD_LABEL={home:'Обзор',calendar:'Календарь',journal:'Журнал',analytics:'Аналитика'};
-const PARENT_OF={home:'health',calendar:'health',journal:'health',analytics:'health',exercises:'content',content:'content',assistant:'assistant',work:'work',finance:'finance',settings:''};
+const CHILD_LABEL={exercises:'Библиотека'};
+const PARENT_OF={exercises:'content',content:'content',assistant:'assistant',work:'work',finance:'finance',settings:''};
 let savedChild={};
 function setSubnav(v){
   const old=document.getElementById('subnav');
@@ -859,7 +797,7 @@ function showView(v,dir){
   try{localStorage.setItem('workoutTracker.view',v);}catch(e){}
   setSubnav(v);
   if(v==='assistant')renderAssistant();
-  else if(SECTIONS[v]&&SECTIONS[v].render)SECTIONS[v].render();
+  else if(SECTIONS[v]&&SECTIONS[v].render){try{SECTIONS[v].render();}catch(e){try{console.error('render',v,e);}catch(e2){}}}
 }
 let toastTimer=null;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
@@ -1425,6 +1363,21 @@ function applyTheme(){
   const mode=DB.settings.theme==='light'?'light':'dark';
   document.documentElement.dataset.theme=mode;
   const tt=document.getElementById('theme-toggle');if(tt)tt.checked=mode==='light';
+  const bi=document.getElementById('theme-btn-ico');
+  if(bi)bi.innerHTML=mode==='light'
+    ?'<path d="M20.4 14.5A8.4 8.4 0 1 1 9.5 3.6a6.8 6.8 0 0 0 10.9 10.9z" fill="currentColor" stroke="none"/>'
+    :'<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M5.4 18.6l1.7-1.7M16.9 7.1l1.7-1.7"/></g>';
+}
+function toggleThemeFlip(){
+  DB.settings.theme=(DB.settings.theme==='light')?'dark':'light';
+  applyTheme();save();
+}
+function aiClearHistory(){
+  if(!confirm('Очистить историю чата ассистента?'))return;
+  aiMsgs=[];
+  try{localStorage.removeItem(AIKEY);}catch(e){}
+  try{localStorage.removeItem('aiDraft');}catch(e){}
+  aiSave();toast('Чат очищен');
 }
 function toggleTheme(light){
   DB.settings.theme=light?'light':'dark';
@@ -1448,7 +1401,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.13.0';
+const APP_VERSION='4.14.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1591,7 +1544,7 @@ function aiSubmit(text,img,attempt){
   }
   aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
   renderAssistant();
-  aiScrollToBottom(false);
+  aiPinBottom();
   const c=srvCfg();
   const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   aiCtl=ctl;
@@ -1600,7 +1553,7 @@ function aiSubmit(text,img,attempt){
     if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
     setTimeout(function(){
       aiMsgs.push({role:'ai',text:'',pending:true,ts:Date.now()});
-      aiSave();renderAssistant();
+      aiSave();renderAssistant();aiPinBottom();
       aiSubmit(text,img,attempt+1);
     },1500);
   };
@@ -1611,23 +1564,23 @@ function aiSubmit(text,img,attempt){
         if(attempt<1&&!/Ключ/i.test(j.message||'')){retry();return;}
         const em=j.message||'';
         const soft=/ключ/i.test(em)?'Сервер не принял ключ доступа — проверь его в Настройках.':'Ассистент не смог ответить'+(em?' ('+String(em).slice(0,90)+')':'. ')+' Попробуй ещё раз.';
-        aiMsgs.push({role:'ai',text:soft,err:true,ts:Date.now()});aiSave();renderAssistant();return;
+        aiMsgs.push({role:'ai',text:soft,err:true,ts:Date.now()});aiSave();renderAssistant();aiPinBottom();return;
       }
       const parts=aiDoActions(j.actions||[]);
       aiMsgs.push({role:'ai',text:(j.reply||'').trim()||(parts.length?'Готово.':'...'),parts:parts,ts:Date.now()});
-      aiSave();renderAssistant();
+      aiSave();renderAssistant();aiPinBottom();
       if(parts.length)toast('Записано: '+parts.join(', '));
     })
     .catch(function(e){
       if(aiMsgs.length&&aiMsgs[aiMsgs.length-1].pending)aiMsgs.pop();
       if(e&&(e.name==='AbortError'||e.reason)){
-        if(e.reason==='cancel'){aiSave();renderAssistant();return;}
+        if(e.reason==='cancel'){aiSave();renderAssistant();aiPinBottom();return;}
         if(e.reason==='timeout'){
           if(attempt<1){retry();return;}
-          aiMsgs.push({role:'ai',text:'Сервер не ответил за минуту. Попробуй ещё раз.',err:true,ts:Date.now()});aiSave();renderAssistant();return;
+          aiMsgs.push({role:'ai',text:'Сервер не ответил за минуту. Попробуй ещё раз.',err:true,ts:Date.now()});aiSave();renderAssistant();aiPinBottom();return;
         }
         if(attempt<1){retry();return;}
-        aiMsgs.push({role:'ai',text:'Нет подключения к сети',err:true,ts:Date.now()});aiSave();renderAssistant();return;
+        aiMsgs.push({role:'ai',text:'Нет подключения к сети',err:true,ts:Date.now()});aiSave();renderAssistant();aiPinBottom();return;
       }
       if(attempt<1){retry();return;}
       const offline=(navigator.onLine===false);
@@ -1751,6 +1704,18 @@ function aiKbSync(){
   const el=document.getElementById('ai-list');
   if(!el||!aiFollow)return;
   aiAutoScroll(el,false);
+  setTimeout(function(){if(aiFollow)aiAutoScroll(el,false);},350);
+}
+/* Пин к нижнему сообщению: при отправке сообщения/фото и после ответа —
+   последнее сообщение всегда видно над полем ввода */
+function aiPinBottom(){
+  aiFollow=true;
+  const el=document.getElementById('ai-list');
+  if(!el)return;
+  aiAutoScroll(el,false);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){if(aiFollow)aiAutoScroll(el,false);});});
+  setTimeout(function(){if(aiFollow)aiAutoScroll(el,false);},350);
+  setTimeout(function(){if(aiFollow)aiAutoScroll(el,false);},900);
 }
 function aiUiBind(){
   if(aiUiBound)return;aiUiBound=true;
@@ -1830,15 +1795,16 @@ function aiPickFile(){const f=document.getElementById('ai-file');if(f)f.click();
 var aiRec=null,aiRecOn=false,aiRecBase='',aiRecFinal='';
 function aiMicStop(){
   if(aiRec){try{aiRec.stop();}catch(e){}}
+  if(aiMR){try{aiMR.stop();}catch(e){}}
   aiRecOn=false;
   const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');
 }
 function aiMicDenyToast(){
-  toast('Микрофон заблокирован: значок замка в адресной строке → Разрешения → Микрофон → Разрешить, затем обнови страницу');
+  toast('Микрофон заблокирован: замок в адресной строке → Разрешения → Микрофон → Разрешить. Android: Настройки → Приложения → твой браузер → Разрешения → Микрофон. Затем открой сайт заново');
 }
 function aiMicTryStart(){
   const SR=(typeof SpeechRecognition!=='undefined')?SpeechRecognition:((typeof webkitSpeechRecognition!=='undefined')?webkitSpeechRecognition:null);
-  if(!SR){toast('Голосовой ввод не поддерживается — открой сайт в Chrome или Яндекс Браузере');return;}
+  if(!SR){aiRecStart();return;}
   try{aiRec=new SR();}catch(e){toast('Не удалось запустить микрофон');return;}
   aiRec.lang='ru-RU';aiRec.continuous=true;aiRec.interimResults=true;
   const box=document.getElementById('ai-input');
@@ -1856,12 +1822,58 @@ function aiMicTryStart(){
   };
   aiRec.onerror=function(ev){
     if(ev&&ev.error==='not-allowed')aiMicDenyToast();
-    else if(ev&&(ev.error==='service-not-allowed'))toast('Браузер не даёт микрофон: открой сайт обычной вкладкой в Chrome');
-    else if(ev&&ev.error==='network')toast('Распознавание недоступно — проверь сеть');
+    else if(ev&&(ev.error==='service-not-allowed'||ev.error==='network')){aiMicStop();aiRecStart();return;}
     else if(ev&&ev.error!=='aborted'&&ev.error!=='no-speech')toast('Микрофон недоступен');
   };
   aiRec.onend=function(){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');};
   try{aiRec.start();}catch(e){aiRecOn=false;const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');toast('Не удалось запустить микрофон');}
+}
+var aiMR=null,aiMRStream=null,aiMRChunks=[],aiMRStart=0;
+/* Резервный режим записи: если системный распознаватель недоступен — пишем звук и распознаём на сервере */
+function aiRecStart(){
+  if(aiRecOn)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){aiMicDenyToast();return;}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    let mime='';
+    try{
+      if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported){
+        if(MediaRecorder.isTypeSupported('audio/webm'))mime='audio/webm';
+        else if(MediaRecorder.isTypeSupported('audio/mp4'))mime='audio/mp4';
+      }
+    }catch(e){}
+    try{aiMR=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}
+    catch(e){try{stream.getTracks().forEach(function(t){t.stop();});}catch(e2){}aiMicDenyToast();return;}
+    aiMRStream=stream;aiMRChunks=[];aiMRStart=Date.now();
+    aiMR.ondataavailable=function(e){if(e.data&&e.data.size)aiMRChunks.push(e.data);};
+    aiMR.onstop=aiRecFinish;
+    try{aiMR.start();}catch(e){aiRecOn=false;aiMicDenyToast();return;}
+    aiRecOn=true;
+    const mic=document.getElementById('ai-mic');if(mic)mic.classList.add('rec');
+    toast('Записываю — тапни ещё раз, чтобы остановить');
+  }).catch(function(){aiMicDenyToast();});
+}
+function aiRecFinish(){
+  try{aiMRStream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+  aiMRStream=null;
+  const blob=new Blob(aiMRChunks);aiMRChunks=[];aiMR=null;
+  const dur=Date.now()-aiMRStart;
+  if(blob.size<800||dur<800){toast('Слишком короткая запись');return;}
+  toast('Распознаю…');
+  const fr=new FileReader();
+  fr.onload=function(){aiVoiceSend(String(fr.result||''));};
+  try{fr.readAsDataURL(blob);}catch(e){toast('Не удалось прочитать запись');}
+}
+function aiVoiceSend(dataUrl){
+  const c=srvCfg();
+  fetch(c.url+'/api/voice',{method:'POST',headers:srvHeaders({'Content-Type':'application/json'}),body:JSON.stringify({audio:dataUrl})})
+    .then(r=>r.json()).then(function(j){
+      if(j&&j.status==='ok'&&j.text&&String(j.text).trim()){
+        const box=document.getElementById('ai-input');
+        if(box){const add=String(j.text).trim();box.value=(box.value?box.value.replace(/\s+$/,'')+' ':'')+add;aiGrow(box);aiCommandsShow();aiDraftSave();}
+        toast('Распознано — проверь текст');
+      }else toast((j&&j.message)||'Не удалось распознать запись');
+    })
+    .catch(function(){toast('Не удалось распознать запись');});
 }
 function aiMicBegin(){
   let q=null;
@@ -3203,13 +3215,13 @@ function wipeAll(){
 function doWipe(){DB={_schema:2,_ver:0,exercises:[],workouts:[],finance:[],work:[],content:{_schema:1,items:[]},settings:{goal:3,unit:'кг',theme:'dark'}};save();closeSheets();renderAll();showView('health');toast('Данные стёрты');}
 
 /* ==================== INIT ==================== */
-function renderAll(){renderHome();renderCalendar();renderJournal();renderExercises();renderAnalytics();if(document.getElementById('view-work')&&document.getElementById('view-work').classList.contains('active'))renderWork();if(document.getElementById('view-finance')&&document.getElementById('view-finance').classList.contains('active'))renderFinance();}
+function renderAll(){renderExercises();if(document.getElementById('view-work')&&document.getElementById('view-work').classList.contains('active'))renderWork();if(document.getElementById('view-finance')&&document.getElementById('view-finance').classList.contains('active'))renderFinance();}
+/* «Здоровье» — раздел-заглушка (как Финансы и Контент): старые экраны отключены,
+   данные тренировок живут в базе и доступны ассистенту. */
+function renderHome(){}function renderCalendar(){}function renderJournal(){}function renderAnalytics(){}
+function syncSettingsUI(){}
 load();
-function syncSettingsUI(){
-  document.getElementById('set-goal-val').textContent=DB.settings.goal||3;
-  document.getElementById('unit-kg').classList.toggle('on',(DB.settings.unit||'кг')==='кг');
-  document.getElementById('unit-lb').classList.toggle('on',(DB.settings.unit||'кг')==='фунт');
-}
+function syncSettingsUI(){}
 syncSettingsUI();
 applyTheme();
 renderAll();
