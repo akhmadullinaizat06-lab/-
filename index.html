@@ -30,7 +30,7 @@ html[data-theme="light"]{
   --pagebg:#C9C9CF; --appborder:#c8c8ce; --danger:#D70015;
 }
 @media(min-width:520px){ .app{border-left:1px solid var(--appborder); border-right:1px solid var(--appborder)} }
-.topbar{position:sticky; top:6px; z-index:20; margin:calc(env(safe-area-inset-top,0px) + 10px) 12px 4px; padding:12px 16px 10px; background:var(--pill-bg); backdrop-filter:blur(1px) saturate(140%); -webkit-backdrop-filter:blur(1px) saturate(140%); border:.5px solid var(--pill-line); border-radius:26px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.topbar{position:sticky; top:6px; z-index:20; margin:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px; padding:12px 16px 10px; background:var(--pill-bg); backdrop-filter:blur(1px) saturate(140%); -webkit-backdrop-filter:blur(1px) saturate(140%); border:.5px solid var(--pill-line); border-radius:26px; box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .topbar h1{margin:0; font-size:32px; font-weight:800; letter-spacing:-.5px}
 .topbar .sub{color:var(--muted); font-size:14px; margin-top:2px}
 .topbar + .card{margin-top:12px}
@@ -170,7 +170,7 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 /* === Assistant v2 === */
 #view-assistant{flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden;background:var(--bg)}
 .screen.active#view-assistant{display:flex}
-.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 16px 8px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .ai-ava svg{width:26px;height:26px;fill:none}
 .ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 108px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
@@ -423,7 +423,7 @@ html[data-theme="light"] .ana-tabs button.on{background:rgba(255,255,255,.78);bo
 /* ==================== SPLASH ==================== */
 html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overflow:hidden!important;height:100%}
 #splash{position:fixed;inset:0;background:#000;z-index:999;display:flex;align-items:center;justify-content:center;opacity:1;cursor:pointer}
-#splash.hide{opacity:0;transition:opacity .5s ease}
+#splash.hide{opacity:0;transition:opacity .4s ease}
 #splash svg{width:min(80vw,330px);height:auto;overflow:visible;display:block}
 #splash path,#splash rect{fill:#fff;stroke:none}
 #splash .spl-in{opacity:0;animation:splIn .45s cubic-bezier(.22,.55,.3,1) forwards}
@@ -564,7 +564,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.16.0</div>
+    <div class="ver-line">Тренировки v4.17.0</div>
   </div>
 
   <nav class="tabs">
@@ -804,7 +804,7 @@ function showView(v,dir){
 }
 window.addEventListener('unhandledrejection',function(e){try{console.error('unhandled',e&&e.reason);}catch(e2){}});
 let toastTimer=null;
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2200);}
 function openSheet(html){const b=document.getElementById('backdrop'),s=document.getElementById('sheet');s.innerHTML='<div class="grab"></div>'+html;b.classList.add('show');s.classList.add('show');document.body.style.overflow='hidden';}
 function closeSheets(){document.getElementById('backdrop').classList.remove('show');document.getElementById('sheet').classList.remove('show');document.body.style.overflow='';}
 function sheetHead(title,saveLabel,saveFn){return '<div class="sheet-head"><button class="cancel" onclick="closeSheets()">Отмена</button><b>'+h(title)+'</b><button class="save" onclick="'+saveFn+'">'+saveLabel+'</button></div>';}
@@ -1405,7 +1405,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.16.0';
+const APP_VERSION='4.17.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1812,7 +1812,7 @@ function aiMicStop(){
   const mic=document.getElementById('ai-mic');if(mic)mic.classList.remove('rec');
 }
 function aiMicDenyToast(){
-  toast('Микрофон заблокирован: замок в адресной строке → Разрешения → Микрофон → Разрешить. Android: Настройки → Приложения → твой браузер → Разрешения → Микрофон. Затем открой сайт заново');
+  toast('Микрофон заблокирован браузером. Разрешение вручную: Chrome → значок замка в адресной строке → Разрешения → Микрофон → Разрешить. Если ссылка открыта из VK или другой программы — микрофон не выдаётся: открой сайт напрямую в Chrome: akhmad-workout.duckdns.org', 7000);
 }
 function aiMicTryStart(){
   const SR=(typeof SpeechRecognition!=='undefined')?SpeechRecognition:((typeof webkitSpeechRecognition!=='undefined')?webkitSpeechRecognition:null);
@@ -3268,7 +3268,7 @@ try{window.__initApp=initApp;}catch(e){}
   const sp=document.getElementById('splash');
   if(sp){
     try{sp.addEventListener('pointerdown',function(){setTimeout(initApp,80);},{once:true});}catch(e){}
-    setTimeout(initApp,1480);
+    setTimeout(initApp,1250);
   } else initApp();
 })();
 function setupTab(t){
@@ -3342,14 +3342,14 @@ function splashRun(){
   const skip=function(){
     if(sp.dataset.done)return;sp.dataset.done='1';
     sp.classList.add('hide');
-    setTimeout(unlock,520);
+    setTimeout(unlock,420);
   };
   sp.addEventListener('pointerdown',skip,{once:true});
   const aG=document.querySelector('#splash .l-a');
   const aIn=aG?aG.querySelector('.spl-in'):null;
   // фаза 1: A стартует в центре экрана (там, где системная иконка) и плавно встаёт на место в надписи
   if(aG){
-    aG.style.transition='transform .55s cubic-bezier(.45,.05,.3,1)';
+    aG.style.transition='transform .45s cubic-bezier(.45,.05,.3,1)';
     requestAnimationFrame(function(){requestAnimationFrame(function(){
       aG.style.transform='translate(0px,0px) scale(1)';
     });});
@@ -3357,7 +3357,7 @@ function splashRun(){
   // izat проявляются после приезда A
   ['l-i','l-z','l-a2','l-t'].forEach(function(cls,i){
     const inner=document.querySelector('#splash .'+cls+' .spl-in');
-    if(inner)inner.style.animationDelay=(600+i*80)+'ms';
+    if(inner)inner.style.animationDelay=(520+i*70)+'ms';
   });
   // фаза 2: буквы едут к A, A — навстречу в центр; в конце A остаётся в центре
   setTimeout(function(){
@@ -3384,15 +3384,15 @@ function splashRun(){
     if(aG&&aIn){
       const b=aG.getBBox();
       const tx=vb.cx-(b.x+b.width/2), ty=vb.cy-(b.y+b.height/2);
-      aG.style.transition='transform .7s cubic-bezier(.45,.05,.3,1)';
+      aG.style.transition='transform .55s cubic-bezier(.45,.05,.3,1)';
       aG.style.transform='translate('+tx+'px,'+ty+'px)';
     }
     setTimeout(function(){
       if(aIn){aIn.style.animation='none';aIn.style.opacity='1';aIn.classList.add('pulse');}
-    },850);
-    setTimeout(function(){if(!sp.dataset.done)sp.classList.add('hide');},1450);
-    setTimeout(unlock,1950);
-  },1150);
+    },700);
+  },950);
+  setTimeout(function(){if(!sp.dataset.done)sp.classList.add('hide');},1150);
+  setTimeout(unlock,1550);
 }
 splashRun();
 </script>
