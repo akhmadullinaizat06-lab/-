@@ -170,7 +170,7 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 /* === Assistant v2 === */
 #view-assistant{flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden;background:var(--bg)}
 .screen.active#view-assistant{display:flex}
-.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 0 8px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 0 8px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(5px) saturate(1.35) brightness(1.14);-webkit-backdrop-filter:blur(5px) saturate(1.35) brightness(1.14);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .ai-ava svg{width:26px;height:26px;fill:none}
 .ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 108px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
@@ -564,7 +564,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.18.0</div>
+    <div class="ver-line">Тренировки v4.19.0</div>
   </div>
 
   <nav class="tabs">
@@ -1375,6 +1375,7 @@ function applyTheme(){
 function toggleThemeFlip(){
   DB.settings.theme=(DB.settings.theme==='light')?'dark':'light';
   applyTheme();save();
+  toast(DB.settings.theme==='light'?'Светлая тема':'Тёмная тема');
 }
 function aiClearHistory(){
   if(!confirm('Очистить историю чата ассистента?'))return;
@@ -1405,7 +1406,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.18.0';
+const APP_VERSION='4.19.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
