@@ -183,6 +183,7 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 .ai-search-in{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:16px;font-family:inherit;padding:5px 0}
 .ai-search-in::placeholder{color:var(--muted)}
 .ai-search-x{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;flex:none}
+.ai-daybar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:50%;transform:translateX(-50%);z-index:19;font-size:15px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:18px;padding:12px 26px;pointer-events:none;white-space:nowrap;animation:aiIn .25s ease}
 .ai-status i{width:6px;height:6px;border-radius:3px;background:var(--green);display:inline-block;flex:none}
 .ai-status.off i{background:var(--orange)}
 .ai-trash{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
@@ -202,9 +203,10 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 .ai-msg.me .ai-bub{background:var(--surface2);color:var(--text);border-bottom-right-radius:6px;box-shadow:0 1px 8px rgba(0,0,0,.07)}
 .ai-msg.ai .ai-bub[data-copy]{cursor:pointer}
 .ai-bub b{font-weight:700}
-.ai-meta{font-size:10.5px;color:var(--muted);margin:3px 6px 0;user-select:none;flex:none}
+.ai-meta-row{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin-top:3px}
+.ai-meta{font-size:10.5px;color:var(--muted);margin:0 0 0 6px;user-select:none;flex:none}
 .ai-msg.me .ai-meta{margin-left:auto}
-.ai-copybtn{display:inline-flex;align-items:center;background:none;border:none;color:var(--muted);padding:4px 6px 0;cursor:pointer;user-select:none;align-self:flex-end}
+.ai-copybtn{display:inline-flex;align-items:center;background:none;border:none;color:var(--muted);padding:0 4px;cursor:pointer;user-select:none}
 .ai-copybtn svg{width:15px;height:15px;fill:currentColor}
 .ai-copybtn:active{opacity:.55}
 .ai-img{max-width:220px;max-height:200px;border-radius:12px;display:block;margin:2px 0 4px}
@@ -525,10 +527,11 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
     <div class="ai-head">
       <div class="ai-ava"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></div>
       <div class="ai-head-t"><b>Ассистент</b><span class="ai-status" id="ai-status"><i></i>готов помочь</span></div>
-      <button class="ai-sbtn" id="ai-searchbtn" onclick="aiSearchToggle()" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg></button>
-      <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
+      <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-.7 12a2 2 0 0 1-2 1.9h-6.6a2 2 0 0 1-2-1.9L5 7m4 4v6m2-6v6m2-6v6"/></svg></button>
+      <button class="ai-sbtn" id="ai-searchbtn" onclick="aiSearchToggle()" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg></button><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
     </div>
     <div class="ai-searchbar" id="ai-searchbar" style="display:none"><input class="ai-search-in" id="ai-search-in" placeholder="Поиск по чату" oninput="aiSearchInput(this)"><button class="ai-search-x" onclick="aiSearchClose()" aria-label="Закрыть поиск">×</button></div>
+    <div class="ai-daybar" id="ai-daybar" style="display:none"></div>
     <div class="ai-chat" id="ai-list"></div>
     <button class="ai-down" id="ai-down" onclick="aiScrollDown()" aria-label="Вниз" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 16l-6-6h12z"></path></svg></button>
     <div class="ai-srv" id="ai-srv" style="display:none" onclick="showView('settings')">Сервер не настроен — нажми, чтобы настроить</div>
@@ -576,7 +579,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.21.0</div>
+    <div class="ver-line">Тренировки v4.22.0</div>
   </div>
 
   <nav class="tabs">
@@ -1418,7 +1421,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.21.0';
+const APP_VERSION='4.22.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1503,6 +1506,7 @@ function aiSearchClose(){
   if(bar)bar.style.display='none';
   const inp=document.getElementById('ai-search-in');
   if(inp)inp.value='';
+  aiSearchQ='';
   aiSearchRender();
 }
 function aiSearchRender(){
@@ -1516,6 +1520,7 @@ function aiSearchRender(){
     if(ok)shown++;
   });
   el.querySelectorAll('.ai-day').forEach(function(dd){dd.style.display=aiSearchQ?'none':'';});
+  aiDateSync();
 }
 
 let aiSyncState='';
@@ -1674,7 +1679,25 @@ function aiDayLabel(ts){
   return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
 }
 var aiScrollBound=false,aiFollow=true;
+function aiDateSync(){
+  const el=document.getElementById('ai-list'),bar=document.getElementById('ai-daybar');
+  if(!el||!bar)return;
+  if(aiSearchQ){bar.style.display='none';return;}
+  const zoneTop=el.getBoundingClientRect().top+90;
+  let label='';
+  const items=el.querySelectorAll('.ai-msg');
+  for(let k=0;k<items.length;k++){
+    const r=items[k].getBoundingClientRect();
+    if(r.top<zoneTop){
+      const m=aiMsgs[k];
+      if(m&&m.ts)label=aiDayLabel(m.ts);
+    } else break;
+  }
+  if(label)bar.textContent=label;
+  bar.style.display=label?'flex':'none';
+}
 function aiScrollSync(){
+  aiDateSync();
   const el=document.getElementById('ai-list');if(!el)return;
   const dn=document.getElementById('ai-down');
   if(!aiScrollBound){aiScrollBound=true;el.addEventListener('scroll',aiScrollSync,{passive:true});}
@@ -1700,8 +1723,7 @@ function aiMsgHTML(m,idx){
   const AvaSvg='<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg>';
   const prev=idx>0?aiMsgs[idx-1]:null;
   let day='';
-  if(m.ts&&(!prev||!prev.ts||aiDayLabel(m.ts)!==aiDayLabel(prev.ts)))day='<div class="ai-day">'+aiDayLabel(m.ts)+'</div>';
-  if(m.pending)return day+'<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div></div></div>';
+  if(m.pending)return '<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col"><div class="ai-bub ai-typing"><i></i><i></i><i></i></div></div></div></div>';
   let body='';
   if(m.img==='lost')body+='<div class="ai-img-lost">Фото не сохранено в истории</div>';
   else if(m.img)body+='<img class="ai-img" src="'+m.img+'">';
@@ -1711,9 +1733,9 @@ function aiMsgHTML(m,idx){
   const isMe=m.role==='user';
   const bub='<div class="ai-bub'+(m.err?' ai-err':'')+'"'+(isMe?'':' data-copy="'+idx+'" title="Нажми, чтобы скопировать"')+'>'+body+'</div>';
   const meta=m.ts?'<div class="ai-meta">'+aiTime(m.ts)+'</div>':'';
-  if(isMe)return day+'<div class="ai-msg me">'+bub+meta+'</div>';
+  if(isMe)return '<div class="ai-msg me">'+bub+meta+'</div>';
   const cp=(m.text)?'<button class="ai-copybtn" aria-label="Копировать" onclick="aiCopy('+idx+')"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"></path></svg></button>':'';
-  return day+'<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col">'+bub+cp+meta+'</div></div></div>';
+  return day+'<div class="ai-msg ai"><div class="ai-row"><div class="ai-ava-mini">'+AvaSvg+'</div><div class="ai-col">'+bub+'<div class="ai-meta-row">'+meta+cp+'</div>'+'</div></div></div>';
 }
 function aiCommandsBind(){
   if(aiCmdBound)return;aiCmdBound=true;
@@ -1759,7 +1781,7 @@ var AI_CMDS=[
   {c:'/чтоумеешь',t:'Что ты умеешь?',h:'обзор возможностей'},
   {c:'/очистить',cmd:'clear',h:'стереть историю чата'}
 ];
-var aiCmdBound=false,aiCompBound=false,aiComp=false,aiUiBound=false;
+var aiCmdBound=false,aiCompBound=false,aiComp=false,aiUiBound=false,aiCompT=0;
 function aiKbSync(){
   const el=document.getElementById('ai-list');
   if(!el||!aiFollow)return;
@@ -1791,9 +1813,15 @@ function aiCompBind(){
   if(aiCompBound)return;aiCompBound=true;
   const b=document.getElementById('ai-input');
   if(!b||!b.addEventListener)return;
-  b.addEventListener('compositionstart',function(){aiComp=true;});
-  b.addEventListener('compositionend',function(){aiComp=false;aiInputTick(b);});
-  b.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)aiComp=true;});
+  document.addEventListener('compositionstart',function(e){if(e.target===b)aiComp=true;},true);
+  b.addEventListener('compositionstart',function(){aiComp=true;clearTimeout(aiCompT);});
+  b.addEventListener('compositionend',function(){aiComp=false;clearTimeout(aiCompT);aiInputTick(b);});
+  b.addEventListener('keydown',function(e){
+    if(e.isComposing||e.keyCode===229){
+      aiComp=true;clearTimeout(aiCompT);
+      aiCompT=setTimeout(function(){aiComp=false;aiInputTick(b);},1200);
+    }
+  });
 }
 function renderAssistant(){
   const el=document.getElementById('ai-list');if(!el)return;
@@ -1846,7 +1874,7 @@ function renderAssistant(){
   }
   if(aiFollow)aiAutoScroll(el,true);
   aiScrollSync();
-  aiStatusSync();aiInputSync();
+  aiStatusSync();aiInputSync();aiDateSync();
   if(aiSearchQ)aiSearchRender();
   if(aiMsgs.some(function(m){return m.pending;})){
     const st=document.getElementById('ai-status');
@@ -2018,15 +2046,14 @@ function aiGrow(t){
   aiInputSync();
   if(aiGrowRaf)return;
   aiGrowRaf=true;
-  requestAnimationFrame(function(){
+  setTimeout(function(){
     aiGrowRaf=false;
-    if(!t.isConnected)return;
-    if(aiComp){setTimeout(function(){aiGrow(t);},80);return;}
+    if(!t.isConnected||aiComp)return;
     t.style.height='auto';
     const nh=Math.min(t.scrollHeight,120)+'px';
     if(t.style.height!==nh)t.style.height=nh;
     if(aiFollow){const l=document.getElementById('ai-list');if(l&&l.scrollTo)aiAutoScroll(l,false);}
-  });
+  },150);
 }
 function aiKey(e){
   if(e.isComposing||e.keyCode===229||aiComp)return;
