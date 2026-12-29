@@ -170,18 +170,25 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 /* === Assistant v2 === */
 #view-assistant{flex-direction:column;height:100vh;height:100dvh;padding:0 !important;overflow:hidden;background:var(--bg)}
 .screen.active#view-assistant{display:flex}
-.ai-head{position:sticky;top:6px;z-index:20;display:flex;align-items:center;gap:10px;margin:calc(env(safe-area-inset-top,0px) + 10px) 0 8px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#view-assistant{position:relative}
+.ai-head{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:16px;right:16px;z-index:20;margin:0;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--pill-bg);backdrop-filter:blur(1px) saturate(140%);-webkit-backdrop-filter:blur(1px) saturate(140%);border:.5px solid var(--pill-line);border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ai-ava{width:38px;height:38px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .ai-ava svg{width:26px;height:26px;fill:none}
-.ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 108px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
+.ai-head-t{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 130px);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
 .ai-head-t b{font-size:16.5px}
 .ai-status{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+.ai-sbtn{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ai-sbtn svg{width:20px;height:20px;fill:currentColor}
+.ai-searchbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 68px);left:16px;right:16px;z-index:20;display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:20px;padding:6px 8px 6px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ai-search-in{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:16px;font-family:inherit;padding:5px 0}
+.ai-search-in::placeholder{color:var(--muted)}
+.ai-search-x{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;flex:none}
 .ai-status i{width:6px;height:6px;border-radius:3px;background:var(--green);display:inline-block;flex:none}
 .ai-status.off i{background:var(--orange)}
 .ai-trash{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--muted);flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
 .ai-trash svg{width:17px;height:17px;fill:currentColor}
 .ai-trash.warn{color:var(--red);border-color:var(--red)}
-.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 12px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;will-change:scroll-position}
+.ai-chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 68px) 12px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;will-change:scroll-position}
 .ai-chat::before{content:'';margin-top:auto;flex:none;height:0}
 .ai-msg{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0;flex:none;animation:aiIn .22s ease both}
 .ai-msg.me{align-items:flex-end}
@@ -192,12 +199,12 @@ body.kb .tabs{transform:translateX(-50%) translateY(130%);opacity:0;pointer-even
 .ai-col{display:flex;flex-direction:column;min-width:0;max-width:calc(100vw - 90px)}
 .ai-bub{max-width:100%;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;cursor:default}
 .ai-msg.ai .ai-bub{background:none;border:none;box-shadow:none;padding:6px 2px}
-.ai-msg.me .ai-bub{background:var(--blue);color:#fff;border-bottom-right-radius:6px;box-shadow:0 2px 12px rgba(10,132,255,.26)}
+.ai-msg.me .ai-bub{background:var(--surface2);color:var(--text);border-bottom-right-radius:6px;box-shadow:0 1px 8px rgba(0,0,0,.07)}
 .ai-msg.ai .ai-bub[data-copy]{cursor:pointer}
 .ai-bub b{font-weight:700}
 .ai-meta{font-size:10.5px;color:var(--muted);margin:3px 6px 0;user-select:none;flex:none}
 .ai-msg.me .ai-meta{margin-left:auto}
-.ai-copybtn{display:inline-flex;align-items:center;background:none;border:none;color:var(--muted);padding:4px 6px 0;cursor:pointer;user-select:none;align-self:flex-start}
+.ai-copybtn{display:inline-flex;align-items:center;background:none;border:none;color:var(--muted);padding:4px 6px 0;cursor:pointer;user-select:none;align-self:flex-end}
 .ai-copybtn svg{width:15px;height:15px;fill:currentColor}
 .ai-copybtn:active{opacity:.55}
 .ai-img{max-width:220px;max-height:200px;border-radius:12px;display:block;margin:2px 0 4px}
@@ -251,8 +258,8 @@ body.kb .ai-down{display:none!important}
 .ai-mic.rec{background:var(--red);border-color:var(--red);color:#fff;animation:aiMicP 1.3s ease-in-out infinite}
 .ai-mic:active{transform:scale(.94)}
 @keyframes aiMicP{0%,100%{opacity:1}50%{opacity:.72}}
-.ai-send{background:#fff;border:none;color:#111;opacity:0;pointer-events:none;transform:scale(.6);transition:opacity .18s,transform .18s,background .2s}
-.ai-send.ready{opacity:1;pointer-events:auto;transform:none}
+.ai-send{background:#fff;border:none;color:#111;opacity:0;pointer-events:none;transform:scale(.6);width:0;padding:0;transition:width .2s,opacity .18s,transform .18s,background .2s}
+.ai-send.ready{opacity:1;pointer-events:auto;transform:none;width:36px}
 .ai-send.stop{background:var(--red)}
 .ai-send svg{width:18px;height:18px;fill:#111;margin-left:2px}
 .ai-commands{flex:none;margin:0 12px 6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;max-height:200px;overflow-y:auto;padding:4px;box-shadow:var(--shadow)}
@@ -261,12 +268,12 @@ body.kb .ai-down{display:none!important}
 .ai-cmd span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-cmd:active{background:var(--surface2)}
 .ai-bar{flex:1;display:flex;align-items:flex-end;gap:6px;background:var(--surface);border:none;border-radius:24px;padding:4px 5px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
-.ai-in{flex:1;min-height:34px;max-height:120px;background:none;border:none;padding:8px 0;color:var(--text);font-size:16px;resize:none;font-family:inherit;line-height:1.35;outline:none}
+.ai-in{flex:1;min-height:30px;max-height:120px;background:none;border:none;padding:6px 0;color:var(--text);font-size:16px;resize:none;font-family:inherit;line-height:1.35;outline:none}
 .ai-in::placeholder{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-plus:active,.ai-send:active,.ai-prev-x:active{transform:scale(.94)}
 .ai-down{position:absolute;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px) + 58px);width:38px;height:38px;border-radius:19px;background:var(--glass-top);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:.5px solid var(--glass-line);box-shadow:var(--shadow);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:5}
 .ai-down svg{width:18px;height:18px;fill:var(--text)}
-.ai-day{align-self:center;flex:none;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:10px;padding:4px 10px;margin:10px 0 2px;animation:aiIn .25s ease}
+.ai-day{position:sticky;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:15;align-self:center;flex:none;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:10px;padding:4px 10px;margin:10px 0 2px;animation:aiIn .25s ease}
 .ai-img-lost{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--surface2);border-radius:10px;padding:6px 10px;margin:2px 0 4px}
 .ai-bub code{font-family:ui-monospace,Menlo,'SF Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.09);padding:2px 6px;border-radius:6px}
 .ai-status i.pulse{animation:aiPulse 1s ease-in-out infinite}
@@ -518,8 +525,10 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
     <div class="ai-head">
       <div class="ai-ava"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9.7 7.1H14.3A2.6 2.6 0 0 1 16.9 9.7V14.3A2.6 2.6 0 0 1 14.3 16.9H9.7A2.6 2.6 0 0 1 7.1 14.3V9.7A2.6 2.6 0 0 1 9.7 7.1ZM12 7.1V2.4M9.7 7.1V5M14.3 7.1V5M9.7 16.9V19M12 16.9V21.6M14.3 16.9V19M7.1 9.7H5M7.1 12H2.4M7.1 14.3H5M16.9 9.7H19M16.9 12H21.6M16.9 14.3H19"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M9.85 14.45L10.95 9.55L12.05 14.45M10.35 12.75H11.55M13.85 9.55V14.45"/></svg></div>
       <div class="ai-head-t"><b>Ассистент</b><span class="ai-status" id="ai-status"><i></i>готов помочь</span></div>
+      <button class="ai-sbtn" id="ai-searchbtn" onclick="aiSearchToggle()" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path></svg></button>
       <button class="ai-trash" id="ai-clear" onclick="aiClearChat()" aria-label="Очистить чат" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg></button>
     </div>
+    <div class="ai-searchbar" id="ai-searchbar" style="display:none"><input class="ai-search-in" id="ai-search-in" placeholder="Поиск по чату" oninput="aiSearchInput(this)"><button class="ai-search-x" onclick="aiSearchClose()" aria-label="Закрыть поиск">×</button></div>
     <div class="ai-chat" id="ai-list"></div>
     <button class="ai-down" id="ai-down" onclick="aiScrollDown()" aria-label="Вниз" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 16l-6-6h12z"></path></svg></button>
     <div class="ai-srv" id="ai-srv" style="display:none" onclick="showView('settings')">Сервер не настроен — нажми, чтобы настроить</div>
@@ -567,7 +576,7 @@ html.spl-lock,html.spl-lock body,html:has(#splash),html:has(#splash) body{overfl
       <div class="ios-row tappable" onclick="syncPull(false)"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 18.2 8.7 4 4 0 0 1 17.5 18H6.5z"/><path d="M12 14v7m0 0 3-3m-3 3-3-3"/></svg><div class="grow">Забрать с сервера</div><span class="chev">›</span></div>
       <div class="ios-row"><svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.4 4.8M4 12a8 8 0 0 1 14.4-4.8M20 3v4.5h-4.5M4 21v-4.5h4.5"/></svg><div class="grow">Автосинхронизация</div><label class="theme-switch"><input type="checkbox" id="sync-auto" onchange="setSyncAuto(this.checked)"><span class="tk"></span></label></div>
     </div>
-    <div class="ver-line">Тренировки v4.20.0</div>
+    <div class="ver-line">Тренировки v4.21.0</div>
   </div>
 
   <nav class="tabs">
@@ -1409,7 +1418,7 @@ function openInstallHint(){
     '<b>iPhone · Safari:</b> «Поделиться» → «На экран “Домой”».<br>'+
     '<span class="muted">Пометка «не защищено» у адреса — лишь метка локального файла: приложение работает офлайн, данные не покидают устройство.</span></div>');
 }
-const APP_VERSION='4.20.0';
+const APP_VERSION='4.21.0';
 let defPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();defPrompt=e;
@@ -1469,11 +1478,46 @@ function aiFmt(s){
   return t;
 }
 function aiTime(ts){
-  const d=new Date(ts),now=new Date();
-  const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  if(d.toDateString()===now.toDateString())return hm;
-  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+' '+hm;
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
+var aiSearchOpen=false, aiSearchQ='';
+function aiSearchToggle(){
+  aiSearchOpen=!aiSearchOpen;
+  const bar=document.getElementById('ai-searchbar');
+  if(bar)bar.style.display=aiSearchOpen?'flex':'none';
+  const inp=document.getElementById('ai-search-in');
+  if(aiSearchOpen){
+    if(inp){inp.value='';}
+    aiSearchQ='';aiSearchRender();
+    setTimeout(function(){const i2=document.getElementById('ai-search-in');if(i2)i2.focus();},60);
+  }
+}
+function aiSearchInput(t){
+  aiSearchQ=(t.value||'').trim().toLowerCase();
+  aiSearchRender();
+}
+function aiSearchClose(){
+  aiSearchOpen=false;
+  const bar=document.getElementById('ai-searchbar');
+  if(bar)bar.style.display='none';
+  const inp=document.getElementById('ai-search-in');
+  if(inp)inp.value='';
+  aiSearchRender();
+}
+function aiSearchRender(){
+  const el=document.getElementById('ai-list');if(!el)return;
+  let shown=0;
+  el.querySelectorAll('.ai-msg').forEach(function(m){
+    const b=m.querySelector('.ai-bub');
+    const txt=b?b.textContent.toLowerCase():'';
+    const ok=!aiSearchQ||txt.indexOf(aiSearchQ)>=0;
+    m.style.display=ok?'':'none';
+    if(ok)shown++;
+  });
+  el.querySelectorAll('.ai-day').forEach(function(dd){dd.style.display=aiSearchQ?'none':'';});
+}
+
 let aiSyncState='';
 function aiInputSync(){
   const sb=document.getElementById('ai-send');
@@ -1803,6 +1847,7 @@ function renderAssistant(){
   if(aiFollow)aiAutoScroll(el,true);
   aiScrollSync();
   aiStatusSync();aiInputSync();
+  if(aiSearchQ)aiSearchRender();
   if(aiMsgs.some(function(m){return m.pending;})){
     const st=document.getElementById('ai-status');
     if(st)st.innerHTML='<i class="pulse"></i>печатает…';
